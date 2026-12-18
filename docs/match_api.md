@@ -1,10 +1,20 @@
-# POST /api/match 프론트 전달용
+# POST /api/match 프론트 전달용 (기존 API · 유지)
+
+> 입력을 모두 받은 뒤 추천하는 새 흐름은 `POST /api/recommend`(+ `GET /api/form-options`)입니다. 자세한 내용은 [`API.md`](API.md)를 참고하세요. 이 문서의 `/api/match`는 기존 동작 그대로입니다.
 
 > 아래 예시는 실제 API 응답입니다 (테스트 데이터, 오늘 날짜가 2026-03-15라고 가정, AI 키 미설정). 필드 정의의 기준은 `app/schemas.py`이고, 최신 스펙은 서버 실행 후 `/docs`에서 확인할 수 있습니다.
 
 ## 요청
 ```json
-{"age": 25, "region": "서울", "status": "취업준비", "interests": ["일자리", "주거"]}
+{
+  "age": 25,
+  "region": "서울",
+  "status": "취업준비",
+  "interests": [
+    "일자리",
+    "주거"
+  ]
+}
 ```
 - `age`: 만 나이 (0~100, 숫자)
 - `region`: 서울 / 부산 / 대구 / 인천 / 광주 / 대전 / 울산 / 세종 / 경기 / 강원 / 충북 / 충남 / 전북 / 전남 / 경북 / 경남 / 제주 (`서울특별시`, `Seoul` 같은 표기도 자동 변환, 그 외는 422)
@@ -42,7 +52,23 @@
         "benefit_value": 500000,
         "benefit_months": 6,
         "benefit_is_maximum": false,
-        "exclusive_with": []
+        "exclusive_with": [],
+        "conditions_verified": true,
+        "notice_url": null,
+        "sub_region": null,
+        "extra_regions": [],
+        "apply_always": false,
+        "apply_closed": false,
+        "education_levels": null,
+        "enrollment_statuses": null,
+        "graduated_levels": null,
+        "housing_required": null,
+        "homeless_required": null,
+        "cohabiting_with_family": null,
+        "extra_conditions": [],
+        "support_tags": [
+          "living_cost"
+        ]
       },
       "benefit_calc": {
         "type": "monthly",
@@ -99,6 +125,25 @@
         "benefit_is_maximum": false,
         "exclusive_with": [
           "test-008"
+        ],
+        "conditions_verified": true,
+        "notice_url": null,
+        "sub_region": null,
+        "extra_regions": [],
+        "apply_always": false,
+        "apply_closed": false,
+        "education_levels": null,
+        "enrollment_statuses": null,
+        "graduated_levels": null,
+        "housing_required": [
+          "월세"
+        ],
+        "homeless_required": true,
+        "cohabiting_with_family": false,
+        "extra_conditions": [],
+        "support_tags": [
+          "independence",
+          "living_cost"
         ]
       },
       "benefit_calc": {

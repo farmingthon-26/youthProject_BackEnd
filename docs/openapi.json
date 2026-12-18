@@ -52,7 +52,8 @@
                 "교육",
                 "금융",
                 "복지문화",
-                "창업"
+                "창업",
+                "참여기반"
               ],
               "title": "Category"
             },
@@ -245,6 +246,343 @@
         }
       }
     },
+    "/api/form-options": {
+      "get": {
+        "tags": [
+          "Recommend"
+        ],
+        "summary": "입력 폼 선택지 (학력·학적 상태, 관심 분야별 추가 조건)",
+        "description": "프론트는 이 응답으로 입력 화면을 그린다. 선택한 관심 분야와 `show_for`가 겹치는 질문만 한 번씩 표시하고,\n모든 질문은 선택 사항이다. `allow_other`가 true인 질문은 '기타' 버튼을 붙이고, 선택했을 때만 입력창을 보여준다.",
+        "operationId": "get_form_options_api_form_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormOptionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommend": {
+      "post": {
+        "tags": [
+          "Recommend"
+        ],
+        "summary": "나이·거주지·학력·관심 분야·추가 조건 기반 맞춤 정책 추천",
+        "description": "모든 입력을 받은 뒤 한 번 호출한다. 추천 순서대로 `limit`개씩 돌려주며(`offset`으로 다음 페이지),\n신청 자격이 명확히 맞지 않거나 마감된 정책은 제외한다. 확인할 수 없는 조건은 탈락시키지 않고 `needs_check`로 표시한다.\n신청 자격·지원금 계산은 모두 서버 코드가 하고 AI는 추천 이유 문장만 만든다(기본 꺼짐).",
+        "operationId": "recommend_api_recommend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/preview": {
+      "post": {
+        "tags": [
+          "Preview & Simulation"
+        ],
+        "summary": "기본 정보(5번 화면)만으로 예상 지원금 미리보기 + 추가로 물어볼 질문(follow_ups)",
+        "description": "`/api/recommend`와 같은 입력·같은 판정 엔진을 쓰되 AI를 호출하지 않고, 합계는 상위 N건 기준으로 계산한다.\nlimit/offset/explain은 무시한다. 추가 조건에 답하지 않아도 되며, 답하면 `/api/recommend`에서 확인 필요가 줄어든다.",
+        "operationId": "preview_api_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulate/housing": {
+      "post": {
+        "tags": [
+          "Preview & Simulation"
+        ],
+        "summary": "월세 시뮬레이션: 보증금·월세가 정책의 주거비 기준(환산월세 포함)을 충족하는지 + 조건 변경 안내",
+        "description": "공고로 확인된 주거비 기준(`housing_cost_rule`)이 있는 정책만 계산한다. 전환율은 공고에 적힌 값만 쓰고 기본값은 없다.\n**주거비 충족은 신청 자격 충족이 아니다**: 신청 자격 판정은 `eligibility`에 따로 내려가고, `verdict`에 '확정' 값은 없다.\n기준을 넘어도 제외하지 않고 `cost_check.hint`로 줄여야 할 금액을 안내한다.",
+        "operationId": "simulate_housing_api_simulate_housing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HousingSimRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HousingSimResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{policy_id}/faq": {
+      "get": {
+        "tags": [
+          "Policy Detail"
+        ],
+        "summary": "자주 묻는 질문 (정책 데이터로 코드가 답변, AI 호출 없음)",
+        "operationId": "faq_api_policies__policy_id__faq_get",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaqResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{policy_id}/evaluate": {
+      "post": {
+        "tags": [
+          "Policy Detail"
+        ],
+        "summary": "이 정책에 대한 내 판정·지원금 (추천과 같은 판정 엔진)",
+        "description": "입력 프로필 기준으로 이 정책 한 건을 판정한다. 제외 사유가 있으면 `excluded`만 채운다.",
+        "operationId": "evaluate_policy_api_policies__policy_id__evaluate_post",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{policy_id}/easy-explanation": {
+      "get": {
+        "tags": [
+          "Policy Detail"
+        ],
+        "summary": "AI 쉬운 설명 (정책 단위 공유 캐시, 실패·상한 초과 시 기본 설명)",
+        "operationId": "easy_explanation_api_policies__policy_id__easy_explanation_get",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EasyExplanationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/{policy_id}/ask": {
+      "post": {
+        "tags": [
+          "Policy Detail"
+        ],
+        "summary": "정책 질의응답: FAQ는 코드가 답변, 자유 질문만 AI (데이터에 없으면 공식 공고 안내)",
+        "operationId": "ask_api_policies__policy_id__ask_post",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -267,6 +605,90 @@
   },
   "components": {
     "schemas": {
+      "AlternativePolicy": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "match_status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "benefit_calc": {
+            "$ref": "#/components/schemas/BenefitCalc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "name",
+          "match_status",
+          "benefit_calc"
+        ],
+        "title": "AlternativePolicy"
+      },
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question",
+            "description": "질문 (개인정보는 입력하지 마세요)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest"
+      },
+      "AskResponse": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "answer_source": {
+            "type": "string",
+            "enum": [
+              "faq",
+              "ai",
+              "fallback"
+            ],
+            "title": "Answer Source",
+            "description": "faq=정책 데이터로 코드가 답변 / ai=AI가 정책 데이터만 근거로 답변 / fallback=데이터 없음 또는 AI 사용 불가 -> 공식 공고 안내"
+          },
+          "used_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used Fields"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "answer_source"
+        ],
+        "title": "AskResponse"
+      },
       "BenefitCalc": {
         "properties": {
           "type": {
@@ -345,6 +767,85 @@
           "note"
         ],
         "title": "BenefitCalc"
+      },
+      "BenefitCoverage": {
+        "properties": {
+          "amount_known": {
+            "type": "integer",
+            "title": "Amount Known",
+            "description": "지원 금액을 데이터로 확인할 수 있는 정책 수"
+          },
+          "amount_unknown": {
+            "type": "integer",
+            "title": "Amount Unknown",
+            "description": "금액을 알 수 없어 합계에서 빠진 정책 수 (지원 내용 문구만 표시)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "confirmed",
+              "partial",
+              "unconfirmed"
+            ],
+            "title": "Status",
+            "description": "none=신청 가능 후보 없음 / confirmed=모든 정책 금액 확인 / partial=일부만 확인 / unconfirmed=금액이 확인된 정책이 없음(합계 0원은 '혜택 없음'이 아님)"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "화면에 그대로 보여줄 수 있는 안내 문구"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_known",
+          "amount_unknown",
+          "status"
+        ],
+        "title": "BenefitCoverage",
+        "description": "합계가 얼마나 확인된 금액에 근거하는지. 합계가 0원이어도 '금액을 확인하지 못한 정책'과 '혜택 없음'을 구분하기 위한 정보."
+      },
+      "BenefitScope": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "all_recommended",
+            "title": "Type",
+            "default": "all_recommended"
+          },
+          "policy_count": {
+            "type": "integer",
+            "title": "Policy Count",
+            "description": "합계 계산에 사용한 추천 정책 수 (신청 기간 전 정책 제외)"
+          },
+          "excludes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excludes",
+            "description": "합계에서 제외한 대상 종류"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_count",
+          "excludes",
+          "note"
+        ],
+        "title": "BenefitScope"
       },
       "BenefitSummary": {
         "properties": {
@@ -448,6 +949,122 @@
         ],
         "title": "CheckResult"
       },
+      "ClosedReference": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "추천 이유 (사용자 표시용)",
+            "default": ""
+          },
+          "reason_source": {
+            "type": "string",
+            "title": "Reason Source",
+            "description": "ai: AI가 쉽게 풀어쓴 설명 / template: 기본 설명",
+            "default": "template"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "benefit_calc": {
+            "$ref": "#/components/schemas/BenefitCalc"
+          },
+          "match_status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "interest_match": {
+            "type": "boolean",
+            "title": "Interest Match",
+            "description": "관심 분야와 일치 여부"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/MatchCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "needs_check_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Check Reasons",
+            "description": "추가 확인이 필요한 사유 (eligible이면 빈 배열)"
+          },
+          "application_state": {
+            "type": "string",
+            "const": "closed",
+            "title": "Application State",
+            "default": "closed"
+          },
+          "reference_only": {
+            "type": "boolean",
+            "const": true,
+            "title": "Reference Only",
+            "default": true
+          },
+          "last_apply_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Apply Start",
+            "description": "지난 모집 시작일 (정책 데이터 그대로, 바꾸지 않음)"
+          },
+          "last_apply_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Apply End",
+            "description": "지난 모집 마감일 (정책 데이터 그대로)"
+          },
+          "fit_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fit Reasons"
+          },
+          "housing_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousingCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference_note": {
+            "type": "string",
+            "title": "Reference Note",
+            "default": "모집이 마감된 정책이에요. 지난 공고 기준으로 비교한 결과이며, 다음 모집의 일정과 조건은 달라질 수 있어요. 지원금 합계에는 포함되지 않아요."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy",
+          "benefit_calc",
+          "match_status",
+          "interest_match",
+          "checks",
+          "needs_check_reasons"
+        ],
+        "title": "ClosedReference",
+        "description": "모집이 마감된 정책의 '지난 공고 기준' 비교. 신청 가능한 정책이 아니므로 순위·지원금 합계에 포함되지 않는다."
+      },
       "ConflictGroup": {
         "properties": {
           "policy_ids": {
@@ -469,6 +1086,96 @@
         ],
         "title": "ConflictGroup"
       },
+      "ConflictGroupV2": {
+        "properties": {
+          "policy_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Policy Ids"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictOption"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "서로 중복 수혜가 불가능한 정책들. 하나를 골라야 하므로 각각 비교해서 보여준다"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_ids",
+          "message",
+          "options"
+        ],
+        "title": "ConflictGroupV2"
+      },
+      "ConflictOption": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "match_status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "benefit_calc": {
+            "$ref": "#/components/schemas/BenefitCalc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "name",
+          "match_status",
+          "benefit_calc"
+        ],
+        "title": "ConflictOption"
+      },
+      "ConflictOut": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/ConflictSide"
+          },
+          "b": {
+            "$ref": "#/components/schemas/ConflictSide"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "ConflictOut"
+      },
+      "ConflictSide": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "code"
+        ],
+        "title": "ConflictSide"
+      },
       "CountedIn": {
         "type": "string",
         "enum": [
@@ -477,6 +1184,182 @@
           "none"
         ],
         "title": "CountedIn"
+      },
+      "EasyExplanationResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "template"
+            ],
+            "title": "Source"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "정책 설명을 쉽게 풀어쓴 것이며 신청 자격은 공고에서 확인해야 합니다."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "text",
+          "source",
+          "cached"
+        ],
+        "title": "EasyExplanationResponse"
+      },
+      "EducationLevel": {
+        "type": "string",
+        "enum": [
+          "중학교 이하",
+          "고등학교",
+          "전문대학교",
+          "4년제 대학교",
+          "대학원 석사",
+          "대학원 박사",
+          "기타"
+        ],
+        "title": "EducationLevel",
+        "description": "가장 최근에 다니는(다닌) 학교의 단계. '최종 졸업 학력'과 다르다 (학적 상태가 '졸업'일 때만 졸업 학력이 됨)."
+      },
+      "EnrollmentStatus": {
+        "type": "string",
+        "enum": [
+          "재학",
+          "휴학",
+          "졸업예정",
+          "수료",
+          "졸업",
+          "중퇴"
+        ],
+        "title": "EnrollmentStatus"
+      },
+      "EvaluateResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "excluded": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ineligible",
+                  "expired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded",
+            "description": "내 입력 기준으로 제외 사유가 있으면 표시"
+          },
+          "reference_only": {
+            "type": "boolean",
+            "title": "Reference Only",
+            "description": "true면 모집이 마감된 정책의 지난 공고 기준 비교 (신청 가능 여부·합계와 무관)",
+            "default": false
+          },
+          "match_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "application_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application State"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/MatchCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "needs_check_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Check Reasons"
+          },
+          "fit_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fit Reasons"
+          },
+          "benefit_calc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BenefitCalc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "housing_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousingCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "최종 신청 자격은 신청 링크의 공고문에서 확인해야 합니다."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id"
+        ],
+        "title": "EvaluateResponse"
       },
       "ExcludedBenefit": {
         "properties": {
@@ -496,6 +1379,48 @@
         ],
         "title": "ExcludedBenefit"
       },
+      "ExcludedCount": {
+        "properties": {
+          "ineligible": {
+            "type": "integer",
+            "title": "Ineligible",
+            "description": "자격이 명확히 불일치해 제외된 정책 수"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired",
+            "description": "신청이 마감되어 제외된 정책 수"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ineligible",
+          "expired"
+        ],
+        "title": "ExcludedCount"
+      },
+      "ExcludedSim": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ineligible",
+              "expired"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "reason"
+        ],
+        "title": "ExcludedSim"
+      },
       "ExplainStatus": {
         "type": "string",
         "enum": [
@@ -505,6 +1430,209 @@
           "failed"
         ],
         "title": "ExplainStatus"
+      },
+      "FaqItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "policy_data",
+              "none"
+            ],
+            "title": "Source",
+            "description": "policy_data=정책 데이터로 답변 / none=데이터 없음 -> 공고 확인 안내"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "answer",
+          "source"
+        ],
+        "title": "FaqItem"
+      },
+      "FaqResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FaqItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "items"
+        ],
+        "title": "FaqResponse"
+      },
+      "FollowUp": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "question",
+              "attribute"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "question이면 질문 ID(form-options), attribute면 attributes 키"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "policy_count": {
+            "type": "integer",
+            "title": "Policy Count",
+            "description": "이 질문에 답하면 확인 필요가 해소될 수 있는 정책 수"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "policy_count"
+        ],
+        "title": "FollowUp"
+      },
+      "FormOptionsResponse": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "interest_groups": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Interest Groups"
+          },
+          "education_basic": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Education Basic"
+          },
+          "district": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "District"
+          },
+          "attribute_questions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Attribute Questions"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "education_levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Education Levels"
+          },
+          "enrollment_by_level": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Enrollment By Level"
+          },
+          "education_hint": {
+            "type": "string",
+            "title": "Education Hint"
+          },
+          "other_code": {
+            "type": "string",
+            "title": "Other Code"
+          },
+          "other_max_length": {
+            "type": "integer",
+            "title": "Other Max Length"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictOut"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "interest_groups",
+          "education_basic",
+          "district",
+          "attribute_questions",
+          "regions",
+          "education_levels",
+          "enrollment_by_level",
+          "education_hint",
+          "other_code",
+          "other_max_length",
+          "questions",
+          "conflicts"
+        ],
+        "title": "FormOptionsResponse"
       },
       "HTTPValidationError": {
         "properties": {
@@ -518,6 +1646,472 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HousingCostOut": {
+        "properties": {
+          "meets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meets",
+            "description": "주거비 기준 충족 여부. null=입력이 부족해 판정 불가 (신청 자격과 별개)"
+          },
+          "converted_rent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Rent",
+            "description": "환산월세(원, 표시용 올림). converted 규칙에서만"
+          },
+          "converted_rent_exact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Rent Exact",
+            "description": "환산월세 정확값(소수 둘째 자리)"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "over_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over By",
+            "description": "기준 초과분(원). 충족이면 0"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint",
+            "description": "조건 변경 안내. reduce_rent_by: 월세만 줄일 때 필요한 금액, reduce_deposit_by: 보증금만 줄일 때 필요한 금액 (null=그 항목만으로는 불가)"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing",
+            "description": "판정에 필요하지만 입력되지 않은 금액 항목"
+          },
+          "rent_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Used",
+            "description": "공고의 절사 규칙을 적용한 월세 (비교에 실제 사용한 값)"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "deposit_cap",
+                  "basic_rent",
+                  "converted",
+                  "separate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "판정이 결정된 단계: deposit_cap=보증금 상한 초과 / basic_rent=기본 월세 기준 이내 / converted=환산월세 기준 / separate=항목별 상한"
+          },
+          "rule_type": {
+            "type": "string",
+            "enum": [
+              "separate",
+              "converted"
+            ],
+            "title": "Rule Type"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "test"
+            ],
+            "title": "Source",
+            "description": "규칙 출처. test는 가상 테스트 데이터"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meets",
+          "rule_type",
+          "source"
+        ],
+        "title": "HousingCostOut"
+      },
+      "HousingCostRule": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "separate",
+              "converted"
+            ],
+            "title": "Type"
+          },
+          "deposit_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Max",
+            "description": "separate: 보증금 상한(원)"
+          },
+          "rent_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Max",
+            "description": "separate: 월세 상한(원)"
+          },
+          "converted_rent_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Rent Max",
+            "description": "converted: 환산월세(월세+보증금 환산액) 상한(원)"
+          },
+          "conversion_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Rate Pct",
+            "description": "converted: 공고에 적힌 연 전환율(%)"
+          },
+          "limit_inclusive": {
+            "type": "boolean",
+            "title": "Limit Inclusive",
+            "description": "true면 '상한 이하'가 충족, false면 '상한 미만'이 충족",
+            "default": true
+          },
+          "truncate_unit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truncate Unit",
+            "description": "공고가 정한 절사 단위(원). 입력 월세와 환산 합계액을 이 단위로 내림해서 비교 (예: 10000=만원 미만 버림). 공고에 절사 규칙이 있을 때만"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "description": "공고로 확인했는지. true면 notice_url 필수. false인 규칙은 시뮬레이션에 쓰지 않음",
+            "default": false
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url",
+            "description": "기준을 확인한 공식 공고 링크"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "공고 원문 기준 설명 (선택)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "HousingCostRule",
+        "description": "공고로 확인한 주거비 기준. 공고에 적힌 값만 넣는다 (기본 전환율 같은 가정값은 두지 않는다).\nseparate: 보증금·월세 각각 상한 / converted: 환산월세(월세 + 보증금 x 전환율 / 12) 상한.\nconverted에 deposit_max를 함께 두면 보증금 상한을 항상 충족해야 하고, rent_max를 함께 두면 월세가 rent_max 이하일 때는 환산 없이 충족한다\n(월세가 rent_max를 넘을 때만 환산월세 상한을 적용하는 공고용)."
+      },
+      "HousingSimItem": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleOut"
+          },
+          "cost_check": {
+            "$ref": "#/components/schemas/HousingCostOut"
+          },
+          "application_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "always",
+              "unknown",
+              "upcoming",
+              "closed"
+            ],
+            "title": "Application State",
+            "default": "open"
+          },
+          "reference_only": {
+            "type": "boolean",
+            "title": "Reference Only",
+            "description": "true면 모집이 마감된 정책의 지난 공고 기준 비교 (지금 신청 가능한 정책이 아님)",
+            "default": false
+          },
+          "eligibility": {
+            "$ref": "#/components/schemas/SimEligibility",
+            "description": "주거비와 별개인 신청 자격 판정"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "cost_exceeds",
+              "cost_ok_other_unconfirmed",
+              "cost_ok_pending_notice",
+              "cost_unknown"
+            ],
+            "title": "Verdict",
+            "description": "cost_exceeds=주거비 기준 초과(조건 변경 안내) / cost_ok_other_unconfirmed=주거비는 충족, 다른 조건 확인 필요 / cost_ok_pending_notice=주거비는 충족, 최종 대상 여부는 공고 확인 / cost_unknown=금액 입력 부족. '확정' 값은 없음"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "name",
+          "rule",
+          "cost_check",
+          "eligibility",
+          "verdict"
+        ],
+        "title": "HousingSimItem"
+      },
+      "HousingSimRequest": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/RecommendRequest"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit",
+            "description": "보증금(원). 생략하면 profile.amounts.housing_deposit"
+          },
+          "rent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent",
+            "description": "월세(원). 생략하면 profile.amounts.housing_rent"
+          },
+          "policy_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Ids",
+            "description": "비교할 정책 ID. 생략하면 추천 후보 중 주거비 기준이 있는 최대 10건"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile"
+        ],
+        "title": "HousingSimRequest"
+      },
+      "HousingSimResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/HousingSimItem"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "no_rule_policies": {
+            "items": {
+              "$ref": "#/components/schemas/NoRulePolicy"
+            },
+            "type": "array",
+            "title": "No Rule Policies"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExcludedSim"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "contains_test_data": {
+            "type": "boolean",
+            "title": "Contains Test Data"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "주거비 기준을 충족해도 다른 자격 조건과 최종 대상 여부는 공고에서 확인해야 합니다."
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "no_rule_policies",
+          "excluded",
+          "contains_test_data"
+        ],
+        "title": "HousingSimResponse"
+      },
+      "HousingType": {
+        "type": "string",
+        "enum": [
+          "월세",
+          "전세",
+          "자가",
+          "기숙사"
+        ],
+        "title": "HousingType",
+        "description": "주거 형태 (가족 동거 여부와는 별개의 조건)."
       },
       "MatchCheck": {
         "properties": {
@@ -714,6 +2308,68 @@
         ],
         "title": "MatchedPolicy"
       },
+      "NoRulePolicy": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "message"
+        ],
+        "title": "NoRulePolicy"
+      },
+      "OptionOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "show_for": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show For",
+            "description": "이 옵션만 표시할 관심 분야. null이면 질문의 show_for를 따름"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "OptionOut"
+      },
       "Policy": {
         "properties": {
           "id": {
@@ -757,7 +2413,19 @@
               }
             ],
             "title": "Max Age",
-            "description": "최대 나이 (제한 없으면 null)"
+            "description": "최대 나이 (제한 없으면 null). 예외(병역 등)로 연장될 수 있는 최대치까지 포함할 수 있음"
+          },
+          "max_age_basic": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Age Basic",
+            "description": "기본 최대 나이. 사용자 나이가 이 값을 넘고 max_age 이하이면 '연령 조건 충족'이 아니라 '확인 필요'(예: 병역 연장 대상 여부)로 처리"
           },
           "region": {
             "type": "string",
@@ -893,6 +2561,226 @@
             ],
             "title": "Exclusive With",
             "description": "중복 수혜 불가 정책 ID 목록. []=중복 제한 없음 확인됨, null=확인 불가"
+          },
+          "conditions_verified": {
+            "type": "boolean",
+            "title": "Conditions Verified",
+            "description": "공고로 자격 조건을 확인했는지. true면 null 조건은 '제한 없음', false면 '미확인'",
+            "default": false
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url",
+            "description": "자격 조건 확인에 쓴 공식 공고 링크"
+          },
+          "sub_region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Region",
+            "description": "시군구 등 세부 지역 조건 (있으면 항상 '추가 확인 필요')"
+          },
+          "extra_regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Regions",
+            "description": "region 외에 신청 가능한 시도 (여러 시도 대상 정책)"
+          },
+          "apply_always": {
+            "type": "boolean",
+            "title": "Apply Always",
+            "description": "상시 모집이 확인됨 (날짜가 없어도 신청 기간 확인 불필요)",
+            "default": false
+          },
+          "apply_closed": {
+            "type": "boolean",
+            "title": "Apply Closed",
+            "description": "공급처가 마감으로 표시함 (날짜 정보가 없어도 추천에서 제외)",
+            "default": false
+          },
+          "education_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EducationLevel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education Levels",
+            "description": "대상 학교 단계 (가장 최근에 다니는/다닌 학교 기준). null=제한 없음(검증 시)"
+          },
+          "enrollment_statuses": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EnrollmentStatus"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrollment Statuses",
+            "description": "대상 학적 상태. 공고에 명시된 상태만 넣는다 (휴학·졸업예정 등을 임의로 포함하지 않음)"
+          },
+          "graduated_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EducationLevel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduated Levels",
+            "description": "'최종 졸업 학력' 조건. 사용자가 해당 단계를 '졸업'으로 입력해야 확인 가능"
+          },
+          "housing_required": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HousingType"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Housing Required",
+            "description": "신청 가능한 주거 형태"
+          },
+          "homeless_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homeless Required",
+            "description": "true=무주택 필요, false=주택 보유 필요, null=제한 없음"
+          },
+          "cohabiting_with_family": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohabiting With Family",
+            "description": "true=가족과 함께 사는 사람만, false=가족과 따로 사는 사람만, null=제한 없음 (주거 형태와 별개)"
+          },
+          "extra_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Conditions",
+            "description": "구조화하지 못한 자격 조건 문구. 있으면 항상 '추가 확인 필요'"
+          },
+          "support_tags": {
+            "items": {
+              "$ref": "#/components/schemas/SupportTag"
+            },
+            "type": "array",
+            "title": "Support Tags",
+            "description": "정책이 제공하는 지원 종류 (희망 지원 매칭용)"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary",
+            "description": "정책 설명 (공공 API 원문 기준, 길면 잘림)"
+          },
+          "application_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Method",
+            "description": "신청 방법 (공공 API 원문 기준)"
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyDocuments"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "신청 서류. null이면 정보 없음 -> 공고에서 확인"
+          },
+          "reference_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reference Urls",
+            "description": "참고 링크 (http로 시작하는 것만)"
+          },
+          "sigungu_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sigungu Codes",
+            "description": "신청 가능한 시군구 코드(5자리). 비어 있으면 시도 단위이거나 미확인. 시군구 단독 판정에는 쓰지 않음"
+          },
+          "required_attributes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Attributes",
+            "description": "공공 API 특화 요건 코드표 기준 대상 속성 (sme, female, basic_livelihood, single_parent, disabled, farmer, soldier, local_talent). 질문용이며 탈락 근거가 아님"
+          },
+          "housing_cost_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousingCostRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "공고로 확인한 주거비 기준. null이면 월세 시뮬레이션 불가"
           }
         },
         "type": "object",
@@ -917,9 +2805,38 @@
           "교육",
           "금융",
           "복지문화",
-          "창업"
+          "창업",
+          "참여기반"
         ],
         "title": "PolicyCategory"
+      },
+      "PolicyDocuments": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "public_api"
+            ],
+            "title": "Source",
+            "default": "public_api"
+          }
+        },
+        "type": "object",
+        "title": "PolicyDocuments",
+        "description": "신청 서류. items는 코드로 줄 단위 분리한 목록(AI 미사용), text는 원문."
       },
       "PolicyListResponse": {
         "properties": {
@@ -960,6 +2877,1103 @@
           "public_api"
         ],
         "title": "PolicySource"
+      },
+      "PreviewBenefit": {
+        "properties": {
+          "confirmed": {
+            "$ref": "#/components/schemas/BenefitTotals",
+            "description": "신청 가능(eligible) 정책만"
+          },
+          "potential": {
+            "$ref": "#/components/schemas/BenefitTotals",
+            "description": "confirmed + 추가 확인 필요(needs_check) 정책"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictGroup"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExcludedBenefit"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "includes_maximum_amounts": {
+            "type": "boolean",
+            "title": "Includes Maximum Amounts",
+            "description": "합계에 '최대' 금액이 포함됐는지"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "금액은 정책 데이터에 있는 값만 합산했으며, 실제 수령액은 달라질 수 있습니다."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PreviewScope"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/BenefitCoverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirmed",
+          "potential",
+          "excluded",
+          "includes_maximum_amounts",
+          "scope",
+          "coverage"
+        ],
+        "title": "PreviewBenefit"
+      },
+      "PreviewResponse": {
+        "properties": {
+          "total_candidates": {
+            "type": "integer",
+            "title": "Total Candidates",
+            "description": "추천 후보 수 (신청 기간 전 포함)"
+          },
+          "counts_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts By Category"
+          },
+          "highlights": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedPolicy"
+            },
+            "type": "array",
+            "title": "Highlights",
+            "description": "순위 상위 5건 (신청 기간 전 정책은 뒤로)"
+          },
+          "benefit_preview": {
+            "$ref": "#/components/schemas/PreviewBenefit"
+          },
+          "follow_ups": {
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            },
+            "type": "array",
+            "title": "Follow Ups",
+            "description": "답하면 정확도가 올라가는 추가 질문 (영향받는 정책 수 내림차순, 0건이면 제외)"
+          },
+          "profile_resolved": {
+            "$ref": "#/components/schemas/ProfileResolved"
+          },
+          "remaining_unknown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Remaining Unknown"
+          },
+          "unresolved_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/UnresolvedInput"
+            },
+            "type": "array",
+            "title": "Unresolved Inputs"
+          },
+          "contains_test_data": {
+            "type": "boolean",
+            "title": "Contains Test Data"
+          },
+          "data_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Notice"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "예상 지원금은 금액이 확인된 정책만 합산한 참고용이며, 신청 자격은 확정이 아닙니다."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_candidates",
+          "counts_by_category",
+          "highlights",
+          "benefit_preview",
+          "follow_ups",
+          "profile_resolved",
+          "remaining_unknown",
+          "unresolved_inputs",
+          "contains_test_data"
+        ],
+        "title": "PreviewResponse"
+      },
+      "PreviewScope": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "top_n",
+            "title": "Type",
+            "default": "top_n"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "합계에 사용한 상위 추천 정책 수 상한"
+          },
+          "policy_count": {
+            "type": "integer",
+            "title": "Policy Count",
+            "description": "실제 합계에 사용한 정책 수 (신청 기간 전 정책 제외)"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "policy_count",
+          "note"
+        ],
+        "title": "PreviewScope"
+      },
+      "ProfileResolved": {
+        "properties": {
+          "education_basic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education Basic"
+          },
+          "education_levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Education Levels",
+            "description": "학교 단계 후보. 하나로 정해지지 않으면 여러 개"
+          },
+          "enrollment_candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Enrollment Candidates",
+            "description": "학업 상태 후보. 하나로 정해지지 않으면 여러 개"
+          },
+          "work_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work State"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "district_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "education_levels",
+          "enrollment_candidates"
+        ],
+        "title": "ProfileResolved",
+        "description": "서버가 이해한 입력 (본인 입력만 돌려주며 외부 AI에는 전달하지 않음)."
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "choice",
+              "amount"
+            ],
+            "title": "Type",
+            "default": "choice"
+          },
+          "select": {
+            "type": "string",
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "title": "Select"
+          },
+          "show_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Show For",
+            "description": "선택한 관심 분야 중 하나라도 여기 있으면 질문을 표시 (같은 질문은 한 번만 표시)"
+          },
+          "allow_other": {
+            "type": "boolean",
+            "title": "Allow Other",
+            "description": "true면 '기타' 버튼을 붙이고, 선택했을 때만 입력창 표시"
+          },
+          "allow_unknown": {
+            "type": "boolean",
+            "title": "Allow Unknown",
+            "description": "모든 질문은 건너뛰기/모름 가능. 미응답은 확인 필요로 처리",
+            "default": true
+          },
+          "deprecated": {
+            "type": "boolean",
+            "title": "Deprecated",
+            "description": "true면 새 화면에서 표시하지 않음 (하위 호환용)",
+            "default": false
+          },
+          "request_field": {
+            "type": "string",
+            "title": "Request Field",
+            "description": "답을 보낼 요청 필드: answers(answers[id]) / work_state / enrollment_status / amounts(amounts[id], 원)",
+            "default": "answers"
+          },
+          "show_when": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show When",
+            "description": "다른 질문/기본 학력(education_basic) 값이 이 중 하나일 때만 표시"
+          },
+          "options_by": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options By",
+            "description": "기본 학력 값별 선택지 목록 (예: 대학교 재학이면 재학/휴학/졸업예정)"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step",
+            "description": "amount 입력 UI 단위(원)"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "select",
+          "show_for",
+          "allow_other",
+          "options"
+        ],
+        "title": "QuestionOut"
+      },
+      "RecommendBenefitSummary": {
+        "properties": {
+          "confirmed": {
+            "$ref": "#/components/schemas/BenefitTotals",
+            "description": "신청 가능(eligible) 정책만"
+          },
+          "potential": {
+            "$ref": "#/components/schemas/BenefitTotals",
+            "description": "confirmed + 추가 확인 필요(needs_check) 정책"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictGroupV2"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExcludedBenefit"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "includes_maximum_amounts": {
+            "type": "boolean",
+            "title": "Includes Maximum Amounts",
+            "description": "합계에 '최대' 금액이 포함됐는지"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "금액은 정책 데이터에 있는 값만 합산했으며, 실제 수령액은 달라질 수 있습니다."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/BenefitScope"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/BenefitCoverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirmed",
+          "potential",
+          "conflicts",
+          "excluded",
+          "includes_maximum_amounts",
+          "scope",
+          "coverage"
+        ],
+        "title": "RecommendBenefitSummary",
+        "description": "페이지가 아니라 '전체 추천 목록' 기준 합계. 모든 페이지에서 같은 값이므로 페이지별로 더하면 안 된다."
+      },
+      "RecommendRequest": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Age",
+            "description": "만 나이"
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Region",
+            "description": "거주 지역 (예: 서울, 경기)"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "(레거시·선택) 현재 상태. 보내면 /api/match처럼 엄격히 적용하고, 생략하면 학적·일자리 답변에서 유도한다"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCategory"
+            },
+            "type": "array",
+            "title": "Interests",
+            "description": "관심 분야 (비우면 전체)"
+          },
+          "explain": {
+            "type": "boolean",
+            "title": "Explain",
+            "description": "AI 추천 이유 사용 여부. 기본 false(비용 절감, 기본 설명 사용)",
+            "default": false
+          },
+          "education_basic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high_or_below",
+                  "univ_enrolled",
+                  "univ_graduated",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education Basic",
+            "description": "5번 화면의 기본 학력. high_or_below(고졸 이하) / univ_enrolled(대학교 재학) / univ_graduated(대학교 졸업) / other(기타, 대학원 포함). 재학·휴학 등 세부 상태는 enrollment_status로 따로 받는다. 생략하면 미확인"
+          },
+          "work_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unemployed",
+                  "parttime",
+                  "employed",
+                  "freelancer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work State",
+            "description": "근로 상태(7번 추가 조건). answers.work_state와 같은 값 (둘 다 보내면 같아야 함). 생략하면 미확인"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District",
+            "description": "시군구 이름 (표시용). 판정에는 district_code만 사용"
+          },
+          "district_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District Code",
+            "description": "시군구 코드 5자리(법정동 앞 5자리). 정책의 시군구 코드와 정확히 일치할 때만 지역 조건 통과, 아니면 '세부 지역 확인 필요' (탈락시키지 않음)"
+          },
+          "amounts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Amounts",
+            "description": "금액 입력(원). housing_deposit(보증금, 500만 원 단위 UI), housing_rent(월세, 1만 원 단위 UI)"
+          },
+          "attributes": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ]
+            },
+            "type": "object",
+            "title": "Attributes",
+            "description": "정책이 요구하는 대상 속성 답변 {속성코드: yes|no|unknown}. yes는 일치 문구에만 반영하고 no/unknown은 탈락시키지 않음"
+          },
+          "education_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EducationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "가장 최근에 다니는(다닌) 학교의 단계 (전문대학교/4년제 대학교 구분 등 필요할 때만). 생략하면 미확인"
+          },
+          "enrollment_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnrollmentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "education_level 학교의 학적 상태. 학력별로 선택 가능한 값이 다름 (GET /api/form-options)"
+          },
+          "answers": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Answers",
+            "description": "추가 조건 답변. {질문ID: [선택지 코드]}. 선택하지 않은 질문은 '미확인'. 직접 입력은 코드 'other'"
+          },
+          "others": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Others",
+            "description": "'기타'를 선택한 질문의 직접 입력 (질문ID → 최대 50자). education_level이 '기타'면 키 'education_level'"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "description": "한 번에 받을 정책 수 (AI 설명도 이 범위만 생성)",
+            "default": 10
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "description": "건너뛸 정책 수 (다음 페이지는 offset += limit)",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "age",
+          "region"
+        ],
+        "title": "RecommendRequest",
+        "description": "MatchRequest를 확장. age/region/interests/explain 검증을 그대로 쓰고 status는 선택으로 바꾼다.",
+        "example": {
+          "age": 25,
+          "answers": {
+            "family_cohabitation": [
+              "independent"
+            ],
+            "housing_extra": [
+              "homeless"
+            ],
+            "housing_type": [
+              "monthly_rent"
+            ],
+            "wants": [
+              "scholarship"
+            ]
+          },
+          "education_level": "4년제 대학교",
+          "enrollment_status": "재학",
+          "explain": true,
+          "interests": [
+            "주거",
+            "교육"
+          ],
+          "limit": 10,
+          "offset": 0,
+          "others": {},
+          "region": "서울"
+        }
+      },
+      "RecommendResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "전체 추천 정책 수 (페이지와 무관, 신청 기간 전 정책 포함)"
+          },
+          "upcoming_count": {
+            "type": "integer",
+            "title": "Upcoming Count",
+            "description": "total 중 신청 기간 전 정책 수 (목록 맨 뒤에 위치)"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedPolicy"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "closed_reference": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedReference"
+            },
+            "type": "array",
+            "title": "Closed Reference",
+            "description": "모집 마감된 정책 중 공고로 확인한 데이터가 있는 정책의 '지난 공고 기준' 비교 (최대 10건, 페이지와 무관). 지원금 합계·순위에 포함되지 않음"
+          },
+          "benefit_summary": {
+            "$ref": "#/components/schemas/RecommendBenefitSummary"
+          },
+          "excluded_count": {
+            "$ref": "#/components/schemas/ExcludedCount"
+          },
+          "unresolved_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/UnresolvedInput"
+            },
+            "type": "array",
+            "title": "Unresolved Inputs",
+            "description": "자동 반영하지 못한 '기타' 직접 입력 (미확인으로 처리됨)"
+          },
+          "data_sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Data Sources",
+            "description": "전체 추천 정책의 데이터 출처별 개수 (test / public_api)"
+          },
+          "contains_test_data": {
+            "type": "boolean",
+            "title": "Contains Test Data"
+          },
+          "data_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Notice"
+          },
+          "profile_resolved": {
+            "$ref": "#/components/schemas/ProfileResolved"
+          },
+          "remaining_unknown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Remaining Unknown",
+            "description": "추천 결과에서 아직 미확인인 조건별 정책 수 (키=조건 항목: education, status, housing, homeless, family, sub_region, housing_cost, income, extra ...). 추가 조건 입력 유도용"
+          },
+          "explain_status": {
+            "$ref": "#/components/schemas/ExplainStatus",
+            "default": "disabled"
+          },
+          "explain_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explain Error"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "notice": {
+            "type": "string",
+            "title": "Notice",
+            "default": "추천 결과는 참고용이며, 최종 신청 자격은 신청 링크의 공고문에서 확인해야 합니다."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "upcoming_count",
+          "limit",
+          "offset",
+          "has_more",
+          "items",
+          "benefit_summary",
+          "excluded_count",
+          "unresolved_inputs",
+          "data_sources",
+          "contains_test_data",
+          "profile_resolved",
+          "remaining_unknown"
+        ],
+        "title": "RecommendResponse"
+      },
+      "RecommendedPolicy": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "추천 이유 (사용자 표시용)",
+            "default": ""
+          },
+          "reason_source": {
+            "type": "string",
+            "title": "Reason Source",
+            "description": "ai: AI가 쉽게 풀어쓴 설명 / template: 기본 설명",
+            "default": "template"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "benefit_calc": {
+            "$ref": "#/components/schemas/BenefitCalc"
+          },
+          "match_status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "interest_match": {
+            "type": "boolean",
+            "title": "Interest Match",
+            "description": "관심 분야와 일치 여부"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/MatchCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "needs_check_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Check Reasons",
+            "description": "추가 확인이 필요한 사유 (eligible이면 빈 배열)"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "전체 추천 목록에서의 순위 (1부터, 페이지와 무관)"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score",
+            "description": "0~100 정렬용 점수 (화면 노출 비권장)"
+          },
+          "application_state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "always",
+              "unknown",
+              "upcoming"
+            ],
+            "title": "Application State",
+            "description": "open=신청 기간 중 / always=상시 / unknown=기간 확인 필요 / upcoming=신청 기간 전"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left",
+            "description": "마감까지 남은 일수 (마감일이 없으면 null)"
+          },
+          "fit_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fit Reasons",
+            "description": "일치한 조건 문구"
+          },
+          "matched_wants": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Wants",
+            "description": "사용자가 원한 지원 중 이 정책과 일치한 항목"
+          },
+          "exclusive_alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/AlternativePolicy"
+            },
+            "type": "array",
+            "title": "Exclusive Alternatives",
+            "description": "이 정책과 중복 수혜가 불가능한 정책 (전체 추천 목록 기준). 있으면 비교해서 하나를 고르게 안내"
+          },
+          "housing_cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousingCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "주거비 기준이 확인된 정책에서 금액을 입력한 경우만. 주거비 충족은 신청 자격 충족이 아님"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy",
+          "benefit_calc",
+          "match_status",
+          "interest_match",
+          "checks",
+          "needs_check_reasons",
+          "rank",
+          "score",
+          "application_state",
+          "fit_reasons",
+          "matched_wants",
+          "exclusive_alternatives"
+        ],
+        "title": "RecommendedPolicy"
+      },
+      "RuleOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "separate",
+              "converted"
+            ],
+            "title": "Type"
+          },
+          "deposit_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Max"
+          },
+          "rent_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rent Max"
+          },
+          "converted_rent_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Rent Max"
+          },
+          "conversion_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Rate Pct"
+          },
+          "limit_inclusive": {
+            "type": "boolean",
+            "title": "Limit Inclusive"
+          },
+          "truncate_unit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truncate Unit"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "test"
+            ],
+            "title": "Source"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "limit_inclusive",
+          "source"
+        ],
+        "title": "RuleOut"
+      },
+      "SimEligibility": {
+        "properties": {
+          "match_status": {
+            "$ref": "#/components/schemas/MatchStatus"
+          },
+          "needs_check_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs Check Reasons",
+            "description": "주거비 외 확인 필요 사유"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_status",
+          "needs_check_reasons"
+        ],
+        "title": "SimEligibility"
+      },
+      "SupportTag": {
+        "type": "string",
+        "enum": [
+          "certificate",
+          "language",
+          "vocational",
+          "scholarship",
+          "asset",
+          "loan_interest",
+          "living_cost",
+          "transport",
+          "culture",
+          "counseling",
+          "startup_edu",
+          "startup_fund",
+          "independence"
+        ],
+        "title": "SupportTag",
+        "description": "정책이 제공하는 지원 / 사용자가 원하는 지원 (순위에만 쓰이며 신청 자격과는 무관)."
+      },
+      "UnresolvedInput": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "text",
+          "message"
+        ],
+        "title": "UnresolvedInput"
       },
       "UserStatus": {
         "type": "string",

@@ -64,8 +64,16 @@ def test_test_mode_never_calls_fetch(client, monkeypatch):
     assert client.get("/api/policies").json()["total"] == len(TEST_POLICIES)
 
 
-def test_fetch_stub_raises_without_key():
+def test_fetch_raises_without_key():
     with pytest.raises(PublicApiError):
         fetch_public_policies("")
-    with pytest.raises(PublicApiError):
-        fetch_public_policies("k")  # 아직 미구현
+
+
+def test_fetch_wraps_network_errors(monkeypatch):
+    """키가 있어도 연결에 실패하면 PublicApiError (키가 담긴 URL은 메시지에 남기지 않는다)."""
+    def boom(url, **kw):
+        raise httpx.ConnectError("down " + str(kw.get("params")))
+    monkeypatch.setattr(httpx, "get", boom)
+    with pytest.raises(PublicApiError) as e:
+        fetch_public_policies("SECRET-PUBKEY")
+    assert "SECRET-PUBKEY" not in str(e.value)

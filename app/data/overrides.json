@@ -1,0 +1,293 @@
+{
+  "_comment": "공고로 직접 확인한 보완 데이터 (정책 ID -> 필드). 작성 방법은 docs/overrides_guide.md 참고. 확인하지 않은 값은 넣지 마세요.",
+  "20261021005400214208": {
+    "_note": "2026 서울시 청년월세지원 (공식 공고·FAQ 기준). 확인 안 한 항목(서류, 거주 형태·무주택 등 세부 자격)은 넣지 않음",
+    "notice_url": "https://housing.seoul.go.kr/site/main/board/notice/12667",
+    "reference_urls": [
+      "https://housing.seoul.go.kr/site/main/board/notice/12667",
+      "https://housing.seoul.go.kr/site/main/content/sh01_060513",
+      "https://housing.seoul.go.kr/site/main/board/faq_mr/12612",
+      "https://housing.seoul.go.kr/site/main/board/faq_mr/12615",
+      "https://housing.seoul.go.kr/site/main/board/faq_mr/12664"
+    ],
+    "apply_start": "2026-05-06",
+    "apply_end": "2026-05-19",
+    "benefit_amount": "월 최대 20만원, 최대 12개월 (총 지원 한도 240만원)",
+    "benefit_type": "monthly",
+    "benefit_value": 200000,
+    "benefit_months": 12,
+    "benefit_is_maximum": true,
+    "income_condition": "중위소득 48% 초과 ~ 150% 이하 (선정 구간별 세부 기준은 공고에서 확인)",
+    "extra_conditions": [
+      "기본 연령은 19~39세예요. 40~42세는 제대군인(복무기간 연장, 증빙 필요)에 해당하는지 확인이 필요해요 (세부 기준은 공고에서 확인)",
+      "국토교통부 청년월세 지원금 등을 수혜 중인 경우 지원이 제한돼요 (구체적인 예외 조건은 공고에서 확인)",
+      "제출 서류 외 예외·추가 서류가 있을 수 있어요 (공식 공고에서 확인)",
+      "재산 기준(온통청년 API 기재): 일반재산 1억 3천만원 이하, 자동차 2,500만원 미만 (공고에서 확인)"
+    ],
+    "housing_cost_rule": {
+      "type": "converted",
+      "deposit_max": 80000000,
+      "rent_max": 600000,
+      "converted_rent_max": 900000,
+      "conversion_rate_pct": 4.5,
+      "limit_inclusive": true,
+      "truncate_unit": 10000,
+      "verified": true,
+      "notice_url": "https://housing.seoul.go.kr/site/main/board/notice/12667",
+      "note": "보증금 8,000만원 이하 필수. 월세 60만원 이하면 충족, 60만원 초과면 (월세 + 보증금x4.5%/12)가 90만원 이하여야 함. 공식 FAQ(12612, 12615): 월세는 천원 단위 절사해 입력(108,000원→100,000원), 합산액 807,500원→80만원."
+    },
+    "_verified_on": "2026-12-19",
+    "_sources": [
+      "https://housing.seoul.go.kr/site/main/content/sh01_060513",
+      "https://housing.seoul.go.kr/site/main/board/faq_mr/12664",
+      "https://housing.seoul.go.kr/site/main/board/notice/12667"
+    ],
+    "max_age": 42,
+    "documents": [
+      "확정일자가 포함된 임대차계약서 사본",
+      "최근 3개월 월세 납부 증빙",
+      "상세 가족관계증명서",
+      "행정정보 공동이용 사전동의서"
+    ],
+    "max_age_basic": 39
+  },
+  "20260319005400112218": {
+    "_verified_on": "2026-12-19",
+    "_note": "region=전국은 API zipCd가 254개 시군구를 지정한 것을 근거로 함(코드 12xxx 미매핑으로 자동 판독 불가). 원가구 심사 예외 등은 공고 확인",
+    "_sources": [
+      "https://www.korea.kr/news/policyNewsView.do?newsId=148961092"
+    ],
+    "notice_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961092",
+    "reference_urls": [
+      "https://www.korea.kr/news/policyNewsView.do?newsId=148961092"
+    ],
+    "region": "전국",
+    "apply_start": "2026-03-30",
+    "apply_end": "2026-05-29",
+    "min_age": 19,
+    "max_age": 34,
+    "benefit_amount": "월 최대 20만원, 최대 24개월 (실제 납부 월세 범위 내, 생애 1회)",
+    "benefit_type": "monthly",
+    "benefit_value": 200000,
+    "benefit_months": 24,
+    "benefit_is_maximum": true,
+    "homeless_required": true,
+    "cohabiting_with_family": false,
+    "income_condition": "청년가구 기준 중위소득 60% 이하·재산 1억 2,200만원 이하, 원가구 기준 중위소득 100% 이하·재산 4억 7,000만원 이하 (원가구 심사 예외 등 세부 조건은 공고에서 확인)",
+    "extra_conditions": [
+      "부모와 별도로 거주하는 무주택 청년만 해당해요 (원가구 심사 예외 등 세부 조건은 공고에서 확인)",
+      "생애 1회 지원",
+      "참여 제한 대상: ○ 주택 소유자(분양권, 입주권 포함) ○ 직계존속·형제·자매 등 2촌 이내 혈족(배우자의 2촌 이내 혈족 포함) 주택 임차 ○ 공공주택특별법에 따른 공공임대주택(공무원임대주택 포함) 거주 ○ 1실(방)에 다수가 …"
+    ]
+  },
+  "20260618005400213241": {
+    "_verified_on": "2026-12-19",
+    "_note": "서울시 주택실 8.18~8.31 모집 회차. 세부 요건 공고 확인",
+    "_sources": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6912&menuNo=400043"
+    ],
+    "notice_url": "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6912&menuNo=400043",
+    "reference_urls": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6912&menuNo=400043"
+    ],
+    "apply_start": "2026-08-18",
+    "apply_end": "2026-08-31",
+    "min_age": 19,
+    "max_age": 39,
+    "benefit_amount": "최대 40만원 실비 지원 (생애 1회)",
+    "benefit_type": "one_time",
+    "benefit_value": 400000,
+    "benefit_is_maximum": true,
+    "homeless_required": true,
+    "income_condition": "중위소득 150% 이하 (세부 기준은 공고에서 확인)",
+    "extra_conditions": [
+      "서울 전입 또는 서울 내 이사를 한 무주택 청년이 대상이에요 (세부 요건은 공고에서 확인)",
+      "생애 1회 지원",
+      "추가 신청 자격: 거래금액 2억원 이하 무주택 임차가구"
+    ]
+  },
+  "20261018005400213994": {
+    "_verified_on": "2026-12-19",
+    "_note": "최종학력 졸업 후 미취업(단기근로 예외). 유사 사업 중복 참여 제한은 조건부 문구라 exclusive_with 미입력",
+    "_sources": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6861&menuNo=400043"
+    ],
+    "notice_url": "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6861&menuNo=400043",
+    "reference_urls": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6861&menuNo=400043"
+    ],
+    "apply_start": "2026-05-27",
+    "apply_end": "2026-05-29",
+    "min_age": 19,
+    "max_age": 34,
+    "benefit_amount": "월 50만원, 최대 6개월",
+    "benefit_type": "monthly",
+    "benefit_value": 500000,
+    "benefit_months": 6,
+    "benefit_is_maximum": true,
+    "enrollment_statuses": [
+      "졸업"
+    ],
+    "extra_conditions": [
+      "최종학력 졸업 후 미취업 청년이 대상이에요 (단기근로 예외가 있어요, 세부 기준은 공고에서 확인)",
+      "유사 사업에 중복 참여할 수 없어요 (세부 범위는 공고에서 확인)"
+    ]
+  },
+  "20260710005400113256": {
+    "_verified_on": "2026-12-19",
+    "_note": "benefit_type 미입력: Ⅰ유형 자격 충족이 확인되지 않은 참여자에게 구직촉진수당을 일괄 표시하지 않기 위해 금액은 문구로만 표시. region=전국은 API zipCd 256개 근거",
+    "_sources": [
+      "https://www.work24.go.kr/ua/z/z/1300/selectEmssRqutIntro.do?intro=1"
+    ],
+    "notice_url": "https://www.work24.go.kr/ua/z/z/1300/selectEmssRqutIntro.do?intro=1",
+    "reference_urls": [
+      "https://www.work24.go.kr/ua/z/z/1300/selectEmssRqutIntro.do?intro=1"
+    ],
+    "region": "전국",
+    "benefit_amount": "Ⅰ유형 참여 요건을 충족한 경우 구직촉진수당 기본 월 60만원 (6개월)",
+    "extra_conditions": [
+      "구직촉진수당은 Ⅰ유형 참여 요건을 충족한 경우에만 해당해요 (자격은 고용24에서 확인)",
+      "추가 신청 자격: ∙ I유형 -(요건심사형) 15세~69세 구직자 중 중위소득 60% 이하, 재산 4억 이하(15~34세 청년은 재산 5억원 이하)이면서, 최근 2년 이내 100일 또는 800시간 이상의 취업경험이 있는 분 -(선발…"
+    ]
+  },
+  "20250123005400110393": {
+    "_verified_on": "2026-12-19",
+    "_note": "API 후보는 2025년 등록·API상 마감 표시이고, 현재 운영 중인 동일 사업의 기록인지 확인되지 않아 상시로 반영하지 않고 신청 시기를 확인 필요로 둠(고용24 안내는 상시신청). region=전국은 API zipCd 251개 근거",
+    "_sources": [
+      "https://www.work24.go.kr/hr/h/a/1100/selectIssuGudn.do"
+    ],
+    "notice_url": "https://www.work24.go.kr/hr/h/a/1100/selectIssuGudn.do",
+    "reference_urls": [
+      "https://www.work24.go.kr/hr/h/a/1100/selectIssuGudn.do"
+    ],
+    "region": "전국",
+    "apply_always": false,
+    "apply_closed": false,
+    "benefit_amount": "5년간 기본 300만원 훈련비 (조건에 따라 200만원 추가, 현금 지급이 아닌 훈련비 지원)",
+    "extra_conditions": [
+      "공공 API 기록이 2025년 등록·마감 표시라 현재 신청 가능 여부는 고용24에서 확인해 주세요 (고용24 안내에는 상시신청으로 적혀 있어요)",
+      "취업 요건: 기타 (공고에서 확인)",
+      "학력 요건: 기타 (공고에서 확인)",
+      "참여 제한 대상: 현직 공무원, 사립학교 교직원, 졸업예정자 이외 재학생, 연 매출 4억원 이상의 자영업자, 월 임금 300만원 이상인 대규모기업종사자(45세 미만), 월 소득 500만원 이상의 특수형태근로종사자 등 제외"
+    ]
+  },
+  "20261021005400214163": {
+    "_verified_on": "2026-12-19",
+    "_note": "개인별 지원금이 달라 금액 미입력",
+    "_sources": [
+      "https://www.seoul.go.kr/news/news_notice.do?nttNo=462823"
+    ],
+    "notice_url": "https://www.seoul.go.kr/news/news_notice.do?nttNo=462823",
+    "reference_urls": [
+      "https://www.seoul.go.kr/news/news_notice.do?nttNo=462823"
+    ],
+    "apply_start": "2026-08-03",
+    "apply_end": "2026-09-15",
+    "benefit_amount": "해당 반기에 발생한 학자금대출 이자 지원 (개인별 지원금은 달라요, 공고에서 확인)",
+    "extra_conditions": [
+      "학력 요건: 대학 재학, 대학 예정, 대학 졸업, 석·박사, 기타 (공고에서 확인)",
+      "추가 신청 자격: 소득 7분위 이하 및 다자녀가구는 우선 전액 지원"
+    ]
+  },
+  "20261021005400214205": {
+    "_verified_on": "2026-12-19",
+    "_note": "공식 모집 06.08~06.19 (API는 05.01~06.30). 만기 조건이 있는 자산형성 사업이라 금액 미입력. 청년내일저축계좌와 중복 가입 제한(근거 문구 확인)",
+    "_sources": [
+      "https://news.seoul.go.kr/welfare/archives/581505"
+    ],
+    "notice_url": "https://news.seoul.go.kr/welfare/archives/581505",
+    "reference_urls": [
+      "https://news.seoul.go.kr/welfare/archives/581505"
+    ],
+    "apply_start": "2026-06-08",
+    "apply_end": "2026-06-19",
+    "min_age": 18,
+    "max_age": 34,
+    "benefit_amount": "본인 월 15만원 저축 시 월 15만원 매칭 (2년 또는 3년, 만기·유지 조건이 있는 자산형성 사업으로 일반 현금 지원금과 구분)",
+    "income_condition": "월평균 근로소득 255만원 이하 등 (세부 기준은 공고에서 확인)",
+    "exclusive_with": [
+      "20260430005400113009"
+    ],
+    "extra_conditions": [
+      "서울 거주 근로 청년이 대상이에요 (세부 요건은 공고에서 확인)",
+      "청년내일저축계좌와 중복 가입할 수 없어요",
+      "추가 신청 자격: 부양의무자 고소득(1억원), 고재산(9억원) 미만"
+    ]
+  },
+  "20260430005400113009": {
+    "_verified_on": "2026-12-19",
+    "_note": "나이는 API 값(15~40) 유지: 공고에 신청 월 전월 기준 등 세부 기준이 있어 39세로 좁히면 오제외 위험. region=전국은 API zipCd 254개 근거",
+    "_sources": [
+      "https://www.bokjiro.go.kr/ssis-tbu/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00000060"
+    ],
+    "notice_url": "https://www.bokjiro.go.kr/ssis-tbu/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00000060",
+    "reference_urls": [
+      "https://www.bokjiro.go.kr/ssis-tbu/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00000060"
+    ],
+    "region": "전국",
+    "apply_start": "2026-05-04",
+    "apply_end": "2026-05-20",
+    "benefit_amount": "정부 매칭 월 30만원, 3년 (만기·유지 조건이 있는 자산형성 사업으로 일반 현금 지원금과 구분)",
+    "extra_conditions": [
+      "가입 연령은 15~39세예요 (신청 월 기준 등 세부 기준은 공고에서 확인)",
+      "근로·사업소득이 월 10만원 이상 발생해야 해요",
+      "중위소득 50% 이하 가구 대상이에요 (세부 기준은 공고에서 확인)"
+    ]
+  },
+  "20261023005400214275": {
+    "_verified_on": "2026-12-19",
+    "_note": "API 나이(21~23)와 공식(21~24)이 달라 공식 기준 반영. 모집 시작일은 API 값 유지, 마감일만 공식 반영",
+    "_sources": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6820&menuNo=400043"
+    ],
+    "notice_url": "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6820&menuNo=400043",
+    "reference_urls": [
+      "https://soco.seoul.go.kr/youth/bbs/BMSR00174/view.do?boardId=6820&menuNo=400043"
+    ],
+    "apply_end": "2026-11-30",
+    "min_age": 21,
+    "max_age": 24,
+    "benefit_amount": "연 최대 20만원 문화이용권 (현금 지급이 아닌 문화이용권)",
+    "income_condition": "중위소득 150% 이하 (세부 기준은 공고에서 확인)",
+    "extra_conditions": [
+      "병역 이행에 따른 연령 예외가 있어요 (세부 기준은 공고에서 확인)"
+    ]
+  },
+  "20260527005400113224": {
+    "_verified_on": "2026-12-19",
+    "_note": "응시료에 따라 금액이 달라 금액 미입력. region=전국은 API zipCd 256개 근거",
+    "_sources": [
+      "https://youth.seoul.go.kr/infoData/youthPlcyInfo/view.do?plcyBizId=20260527005400113224"
+    ],
+    "notice_url": "https://youth.seoul.go.kr/infoData/youthPlcyInfo/view.do?plcyBizId=20260527005400113224",
+    "reference_urls": [
+      "https://youth.seoul.go.kr/infoData/youthPlcyInfo/view.do?plcyBizId=20260527005400113224"
+    ],
+    "region": "전국",
+    "max_age": 34,
+    "benefit_amount": "응시료의 50% 지원 (연 최대 3회, 응시료에 따라 금액이 달라요)",
+    "extra_conditions": [
+      "한국산업인력공단이 시행하는 국가기술자격 시험이 대상이에요",
+      "예산이 소진되면 마감돼요"
+    ]
+  },
+  "20260323005400112246": {
+    "_verified_on": "2026-12-19",
+    "_note": "공고 제목 '2026년 창업성공패키지(청년창업사관학교) 기본과정 입교생 모집 공고'(중소벤처기업부·중진공, 2026.01.30~02.13)로 동일 사업 확인. region=전국은 API zipCd 254개 근거",
+    "_sources": [
+      "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118036"
+    ],
+    "notice_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118036",
+    "reference_urls": [
+      "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118036"
+    ],
+    "region": "전국",
+    "apply_start": "2026-01-30",
+    "apply_end": "2026-02-13",
+    "max_age": 39,
+    "benefit_amount": "사업화 자금 최대 1억원 (창업 사업화 자금이며 현금성 생활 지원금이 아님)",
+    "extra_conditions": [
+      "39세 이하, 창업 후 3년 이내 대표자 중심이에요 (경험창업자는 창업 후 7년 이내 등 예외가 있어요, 세부 요건은 공고에서 확인)"
+    ]
+  }
+}

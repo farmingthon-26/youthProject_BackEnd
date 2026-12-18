@@ -2,7 +2,10 @@
 공공 API 연동 후에는 source=public_api 데이터로 대체됩니다."""
 from datetime import date
 
-from app.schemas import Policy, PolicyCategory as C, PolicySource, UserStatus as U
+from app.schemas import (
+    EducationLevel, EnrollmentStatus, HousingCostRule, HousingType, Policy, PolicyCategory as C, PolicySource, SupportTag,
+    UserStatus as U,
+)
 
 _T = PolicySource.TEST
 
@@ -51,4 +54,33 @@ TEST_POLICIES: list[Policy] = [
            apply_start=date(2026, 5, 1), apply_end=date(2026, 6, 30), apply_url="https://example.com/test/008",
            exclusive_with=["test-001"],
            income_condition="부부합산 소득 기준 있음 (테스트 조건)"),
+]
+
+
+# --- /api/recommend 용 구조화 조건 (테스트 데이터의 가상 조건. 기존 필드·날짜·개수는 그대로) ---
+_T_SUPPORT = SupportTag
+_RECOMMEND_FIELDS: dict[str, dict] = {
+    "test-001": dict(housing_required=[HousingType.MONTHLY_RENT], homeless_required=True, cohabiting_with_family=False,
+                     support_tags=[_T_SUPPORT.INDEPENDENCE, _T_SUPPORT.LIVING_COST],
+                     # 가상 기준 (실제 공고 아님). 실제 정책의 기준은 overrides.json 으로만 추가한다
+                     housing_cost_rule=HousingCostRule(type="converted", converted_rent_max=600000, conversion_rate_pct=5.5,
+                                                       verified=True, notice_url="https://example.com/test/001",
+                                                       note="[테스트] 가상 환산월세 기준")),
+    "test-002": dict(support_tags=[_T_SUPPORT.LIVING_COST]),
+    "test-003": dict(support_tags=[_T_SUPPORT.STARTUP_FUND]),
+    "test-004": dict(education_levels=[EducationLevel.COLLEGE, EducationLevel.UNIVERSITY],
+                     enrollment_statuses=[EnrollmentStatus.ENROLLED], apply_always=True,
+                     support_tags=[_T_SUPPORT.SCHOLARSHIP]),
+    "test-005": dict(support_tags=[_T_SUPPORT.CULTURE]),
+    "test-006": dict(apply_always=True, support_tags=[_T_SUPPORT.ASSET]),
+    "test-007": dict(support_tags=[_T_SUPPORT.TRANSPORT]),
+    "test-008": dict(housing_required=[HousingType.JEONSE], homeless_required=True,
+                     support_tags=[_T_SUPPORT.LOAN_INTEREST, _T_SUPPORT.INDEPENDENCE],
+                     housing_cost_rule=HousingCostRule(type="separate", deposit_max=100_000_000, verified=True,
+                                                       notice_url="https://example.com/test/008",
+                                                       note="[테스트] 가상 보증금 기준")),
+}
+# 테스트 데이터는 조건이 이미 정해진 가상 데이터이므로 conditions_verified=True (null 조건 = 제한 없음)
+TEST_POLICIES = [
+    p.model_copy(update={**_RECOMMEND_FIELDS.get(p.id, {}), "conditions_verified": True}) for p in TEST_POLICIES
 ]

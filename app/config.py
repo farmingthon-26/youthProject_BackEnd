@@ -13,3 +13,17 @@ POLICY_DATA_SOURCE: str = os.getenv("POLICY_DATA_SOURCE", "test")
 OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5")
 OPENROUTER_TIMEOUT: float = float(os.getenv("OPENROUTER_TIMEOUT", "10"))
+
+# 공공 청년정책 API (온통청년 getPlcy). 키는 .env 에서만 관리하며 코드/응답/로그에 노출하지 않는다.
+YOUTH_POLICY_API_URL: str = os.getenv("YOUTH_POLICY_API_URL", "https://www.youthcenter.go.kr/go/ythip/getPlcy")
+PUBLIC_API_PAGE_SIZE: int = int(os.getenv("PUBLIC_API_PAGE_SIZE", "100"))
+PUBLIC_API_MAX_PAGES: int = int(os.getenv("PUBLIC_API_MAX_PAGES", "50"))
+PUBLIC_API_TIMEOUT: float = float(os.getenv("PUBLIC_API_TIMEOUT", "10"))
+PUBLIC_API_CACHE_TTL: int = int(os.getenv("PUBLIC_API_CACHE_TTL", "21600"))  # 초 (기본 6시간)
+# 공고로 직접 확인한 자격 조건 보완 데이터 (정책 ID → 필드). 파일이 없으면 보완 없이 동작한다.
+POLICY_OVERRIDES_PATH: str = os.getenv(
+    "POLICY_OVERRIDES_PATH", os.path.join(os.path.dirname(__file__), "data", "overrides.json"))
+
+# AI 비용 상한 (정책 쉬운 설명·자유 질의응답). 캐시 적중은 횟수에 포함하지 않는다.
+AI_DAILY_CALL_LIMIT: int = int(os.getenv("AI_DAILY_CALL_LIMIT", "300"))  # 서버 전체 하루 호출 수
+AI_IP_HOURLY_LIMIT: int = int(os.getenv("AI_IP_HOURLY_LIMIT", "20"))  # IP별 시간당 호출 수

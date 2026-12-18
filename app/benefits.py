@@ -13,6 +13,11 @@ def _total_amount(p: Policy) -> int | None:
     return p.benefit_value * p.benefit_months if p.benefit_months else None
 
 
+def policy_total_amount(p: Policy) -> int | None:
+    """정책의 전체 기간 지원금(원). 금액이나 개월 수를 모르면 추정하지 않고 None."""
+    return _total_amount(p)
+
+
 def _conflict_groups(policies: list[Policy]) -> list[list[str]]:
     """추천 목록 안에서 서로 중복 수혜 불가로 선언된 정책들을 묶는다 (연결 요소)."""
     ids = {p.id for p in policies}

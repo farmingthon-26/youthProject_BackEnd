@@ -1,9 +1,11 @@
 # 26청춘 백엔드 API
 
-청년 정책을 조회하고, 사용자 조건(나이·지역·현재 상태·관심 분야)에 맞는 정책을 추천해 주는 REST API 서버입니다. (FastAPI)
+청년 정책을 조회하고, 사용자 조건(나이·거주지·학력·관심 분야·추가 조건)에 맞는 정책을 추천 순서대로 돌려주는 REST API 서버입니다. (FastAPI)
 
-- 프론트엔드 개발자용 안내 문서입니다. 응답 필드 상세는 [`docs/match_api.md`](docs/match_api.md)도 참고하세요.
-- 현재는 **테스트 데이터**로 동작합니다 (`source: "test"`, ID가 `test-`로 시작). 공공 API 연동은 진행 중입니다.
+- 프론트엔드 개발자용 안내 문서입니다. **전체 API 명세는 [`docs/API.md`](docs/API.md)**, OpenAPI 원본은 [`docs/openapi.json`](docs/openapi.json)입니다. 기존 `/api/match` 예시는 [`docs/match_api.md`](docs/match_api.md)에 있습니다.
+- **추천 흐름(신규):** `GET /api/form-options`로 입력 선택지를 받아 화면을 그리고, 입력을 모두 받은 뒤 `POST /api/recommend`를 한 번 호출합니다. 기존 `POST /api/match`는 그대로 유지됩니다.
+- 기본값은 **테스트 데이터**입니다 (`source: "test"`, ID가 `test-`로 시작, 실제 정책 아님). `POLICY_DATA_SOURCE=public_api`면 공공 청년정책 API(온통청년)를 사용하며, 조회에 실패하면 테스트 데이터로 대체되고 응답(`data_notice`)에 표시됩니다.
+- ⚠️ 공공 API 연동은 공식 문서의 필드명으로 구현했지만 **API 키로 실제 호출해 검증하지는 못했습니다.** 응답에 없는 정책 정보(지원 금액·개월 수·중복 수혜·세부 자격)는 임의로 채우지 않고 "추가 확인 필요"로 처리합니다.
 
 ## 1. 서버 실행
 
@@ -28,10 +30,15 @@ uvicorn main:app --reload   # http://localhost:8000
 | 이름 | 기본값 | 설명 |
 |---|---|---|
 | `POLICY_DATA_SOURCE` | `test` | `test`: 테스트 데이터 / `public_api`: 공공 API(실패 시 테스트 데이터로 대체) |
-| `YOUTH_POLICY_API_KEY` | (빈 값) | 공공 API 키 |
+| `YOUTH_POLICY_API_KEY` | (빈 값) | 공공 API 키 (`.env`에만 작성, 응답·로그에 노출되지 않음) |
+| `YOUTH_POLICY_API_URL` | 온통청년 `getPlcy` | 공공 API 주소 |
+| `PUBLIC_API_PAGE_SIZE` / `PUBLIC_API_MAX_PAGES` | `100` / `50` | 공공 API 페이지 크기 / 최대 조회 페이지 수 |
+| `PUBLIC_API_CACHE_TTL` | `21600` | 공공 API 결과 메모리 캐시 시간(초). 조회 실패 시 마지막 성공 결과 사용 |
+| `POLICY_OVERRIDES_PATH` | `app/data/overrides.json` | 공고로 직접 확인한 자격 조건 보완 파일 |
 | `OPENROUTER_API_KEY` | (빈 값) | AI 추천 이유 설명용 키. 없어도 추천은 정상 동작 |
 | `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | AI 설명 모델 |
 | `OPENROUTER_TIMEOUT` | `10` | AI 호출 타임아웃(초) |
+| `AI_DAILY_CALL_LIMIT` / `AI_IP_HOURLY_LIMIT` | `300` / `20` | 정책 쉬운 설명·자유 질의응답의 하루 전체 / IP별 시간당 AI 호출 상한 (캐시 적중 제외, 초과 시 AI 없이 기본 안내) |
 
 ## 2. API 목록
 
@@ -40,7 +47,9 @@ uvicorn main:app --reload   # http://localhost:8000
 | GET | `/health` | 서버 상태 확인 |
 | GET | `/api/policies` | 정책 목록 (검색/필터/페이지) |
 | GET | `/api/policies/{policy_id}` | 정책 상세 |
-| POST | `/api/match` | 조건 기반 정책 추천 |
+| POST | `/api/match` | 조건 기반 정책 추천 (기존 API · 유지, `status` 필수) |
+| GET | `/api/form-options` | 입력 폼 선택지 (학력·학적 상태, 관심 분야별 추가 조건) |
+| POST | `/api/recommend` | **맞춤 정책 추천 (신규)** — 추천 순서대로 페이지 반환 |
 
 ### 2-1. `GET /api/policies` — 정책 목록
 
@@ -111,6 +120,36 @@ uvicorn main:app --reload   # http://localhost:8000
 }
 ```
 
+### 2-4. `GET /api/form-options` + `POST /api/recommend` — 신규 추천 흐름
+
+1. 앱 시작 시 `GET /api/form-options`를 한 번 호출해 학력·학적 상태·관심 분야별 추가 조건 선택지를 받습니다. 선택한 관심 분야에 맞는 질문만, 같은 질문은 한 번만 보여주고, 모든 질문은 선택 사항입니다(선택하지 않은 항목은 "해당 없음"이 아니라 **미확인**). 질문마다 `기타` 버튼을 붙이고 눌렀을 때만 직접 입력창을 보여주세요.
+2. **입력을 모두 받은 뒤** `POST /api/recommend`를 호출합니다. 필수는 `age`, `region`뿐이고 `status`는 보내지 않아도 됩니다.
+
+```json
+{
+  "age": 25, "region": "서울", "interests": ["주거", "교육"],
+  "education_level": "4년제 대학교", "enrollment_status": "재학",
+  "answers": { "housing_type": ["monthly_rent"], "family_cohabitation": ["independent"], "wants": ["scholarship"] },
+  "limit": 10, "offset": 0, "explain": true
+}
+```
+
+3. 응답은 추천 순서대로 `limit`개씩 오며(`has_more`, `offset`으로 다음 페이지), 자격이 명확히 맞지 않거나 마감된 정책은 제외됩니다. 확인할 수 없는 조건은 탈락시키지 않고 `needs_check`로 표시합니다.
+4. **`benefit_summary`는 페이지가 아니라 전체 추천 목록 기준**이고 모든 페이지에서 같은 값입니다(`scope` 참고). 페이지별 합계를 더하지 마세요.
+5. 중복 수혜가 불가능한 정책은 합산하지 않고 `exclusive_alternatives`/`conflicts[].options`로 비교해서 보여주며, 중복 여부를 확인할 수 없는 정책은 합계에서 빼고 개별 지원금만 표시합니다. 금액·개월 수를 모르면 추정하지 않습니다.
+6. 소득은 정확한 자격을 판정하지 않고 항상 공고 확인 대상입니다. `기타` 직접 입력은 선택지 이름과 정확히 같을 때만 반영하고, 그 외에는 `unresolved_inputs`로 안내하며 미확인 처리합니다. 사용자 정보는 외부 AI에 전달하지 않습니다.
+
+### 2-5. 화면 확정안 흐름 (최신)
+
+`GET /api/form-options`(관심 분야 묶음·질문 정의) → 5번 기본 정보 입력 후 `POST /api/preview`(예상 지원금 미리보기 + `follow_ups`) → 7번 추가 조건(모두 선택) 입력 후 `POST /api/recommend` → 정책 상세에서 `GET /api/policies/{id}`, `/faq`, `/easy-explanation`, `POST /ask`. 월세 시뮬레이션은 `POST /api/simulate/housing`입니다.
+
+- 학력은 `education_basic`(고졸 이하/대학교 재학/대학교 졸업/기타), 학업 상태 `enrollment_status`, 근로 상태 `work_state`를 **각각 별도 필드**로 받고, `status`는 보내지 않아도 됩니다(`/api/match`는 기존 그대로).
+- 시군구는 `district_code`(5자리)로 받고, 정확히 매칭하지 못하면 **세부 지역 확인 필요**로 표시합니다(자격 판정 안 함).
+- 환산월세는 **공고에 적힌 전환율·상한만** 사용하며, 주거비 충족은 신청 자격 충족이 아닙니다. 지원금·중복 수혜·주거비 기준은 팀이 공고로 확인해 `overrides.json`에 추가합니다 → [`docs/overrides_guide.md`](docs/overrides_guide.md)
+- 키(`YOUTH_POLICY_API_KEY`, `OPENROUTER_API_KEY`)는 백엔드 `.env`에서만 관리합니다.
+
+자세한 필드·규칙·오류 예시는 [`docs/API.md`](docs/API.md) 4~5장과 **8장(최신 기준)** 을 보세요.
+
 ## 3. 응답 해석 가이드 (화면 구현 시 중요)
 
 ### 추천 판정 규칙
@@ -134,7 +173,7 @@ uvicorn main:app --reload   # http://localhost:8000
 - AI 키가 없거나 호출이 실패해도 추천 결과는 정상입니다 (`explain_status`: `unavailable` / `failed`). 별도 에러 처리 없이 `reason`만 보여주면 됩니다.
 
 ### 테스트 데이터 표시
-- `policy.source`가 `test`면 실제 정책이 아닙니다. 개발 중에는 "테스트" 배지 등으로 구분하면 좋습니다.
+- `policy.source`가 `test`면 실제 정책이 아닙니다. 개발 중에는 "테스트" 배지 등으로 구분하면 좋습니다. `/api/recommend`는 `contains_test_data`, `data_sources`, `data_notice`로도 알려줍니다.
 
 ## 4. Policy 객체
 
@@ -154,6 +193,7 @@ uvicorn main:app --reload   # http://localhost:8000
 | `eligible_statuses` | string[] \| null | 신청 가능한 현재 상태 (null이면 제한 없음) |
 | `income_condition` | string \| null | 소득·재산 등 추가 조건 설명 |
 | `benefit_type`, `benefit_value`, `benefit_months`, `benefit_is_maximum`, `exclusive_with` | - | 지원금 계산용 내부 필드 (`benefit_calc`로 가공되어 제공됨) |
+| `conditions_verified`, `notice_url`, `sub_region`, `extra_regions`, `apply_always`, `apply_closed`, `education_levels`, `enrollment_statuses`, `graduated_levels`, `housing_required`, `homeless_required`, `cohabiting_with_family`, `extra_conditions`, `support_tags` | - | `/api/recommend` 판정용 구조화 조건 (전부 선택, 설명은 `docs/API.md`) |
 
 ## 5. 에러 응답
 
@@ -163,6 +203,8 @@ uvicorn main:app --reload   # http://localhost:8000
 | `422` | 잘못된 입력 (없는 `status`/`category` 값, 알 수 없는 지역, 나이 범위 초과 등). `detail`에 사유 포함 |
 
 ## 6. 프론트 연동 예시
+
+`POST /api/recommend` + `GET /api/form-options` 호출 예시는 [`docs/API.md`](docs/API.md)의 TypeScript 예시를 참고하세요.
 
 ```js
 const res = await fetch("http://localhost:8000/api/match", {
@@ -182,21 +224,31 @@ const data = await res.json();
 ## 7. 테스트 / 프로젝트 구조
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
+
+- 테스트 중에는 **외부 HTTP 호출이 모두 차단**됩니다(`httpx.get`/`post`). AI(OpenRouter)와 공공 API는 모의 응답만 사용하므로 유료 API가 호출되지 않습니다.
+- `tests/test_recommend_*.py`(추천 API·점수·AI), `tests/test_form_options.py`, `tests/test_public_api_normalize.py`(공공 API 정규화)가 신규 기능을 검증하고, 기존 `/api/match` 테스트는 그대로 통과해야 합니다.
 
 ```
 main.py                 # FastAPI 앱, CORS, 라우터 등록
 app/
   config.py             # 환경 변수
-  schemas.py            # 요청/응답 모델 (API 명세의 기준)
+  schemas.py            # 정책·기존 /api/match 모델 (API 명세의 기준)
+  recommend_schemas.py  # /api/recommend, /api/form-options 요청/응답 모델
+  form_options.py       # 학력·학적 상태, 추가 조건 질문 정의, '기타' 입력 해석
+  scoring.py            # 신청 자격 판정(통과/미확인/불일치) + 추천 순위 점수 (Python)
   regions.py            # 지역명 정규화
   benefits.py           # 지원금 계산·합산·중복 수혜 처리
-  explain.py            # AI 추천 이유 생성 (OpenRouter)
+  explain.py            # AI 추천 이유 생성 (OpenRouter). 자격·금액은 만들지 않고, 단정 표현은 기본 설명으로 대체
   routers/policies.py   # /api/policies
-  routers/match.py      # /api/match
-  data/                 # 테스트 데이터, 공공 API 연동
+  routers/match.py      # /api/match (기존)
+  routers/form.py       # /api/form-options
+  routers/recommend.py  # /api/recommend
+  data/                 # 테스트 데이터, 공공 API 조회·정규화, 공고 확인 보완(overrides.json)
+docs/API.md             # 프론트 전달용 전체 API 명세
+docs/openapi.json       # OpenAPI 원본
 docs/match_api.md       # /api/match 응답 예시
 tests/                  # 백엔드 테스트
 ```

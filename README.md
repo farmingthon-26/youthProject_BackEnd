@@ -22,13 +22,14 @@ uvicorn main:app --reload   # http://localhost:8000
 | `http://localhost:8000/health` | 서버 연결 확인 → `{"status": "ok"}` |
 
 ### CORS
-프론트 개발 서버 주소 **`http://localhost:5173`, `http://127.0.0.1:5173`** (Vite 기본 포트)만 허용되어 있습니다.
-다른 포트/도메인을 쓰면 `main.py`의 `allow_origins`에 추가해야 합니다.
+기본으로 로컬 개발 주소 **`http://localhost:5173`, `http://127.0.0.1:5173`** (Vite 기본 포트)가 항상 허용됩니다.
+배포한 프론트엔드 주소는 환경변수 `CORS_ORIGINS`(쉼표로 여러 개, 예: `https://a.azurestaticapps.net,https://b.com`)로 추가합니다. 코드 수정은 필요 없습니다.
 
 ### 환경 변수 (`.env`)
 
 | 이름 | 기본값 | 설명 |
 |---|---|---|
+| `CORS_ORIGINS` | (빈 값) | 허용할 프론트엔드 배포 주소(쉼표 구분). localhost 개발 주소는 항상 허용 |
 | `POLICY_DATA_SOURCE` | `test` | `test`: 테스트 데이터 / `public_api`: 공공 API(실패 시 테스트 데이터로 대체) |
 | `YOUTH_POLICY_API_KEY` | (빈 값) | 공공 API 키 (`.env`에만 작성, 응답·로그에 노출되지 않음) |
 | `YOUTH_POLICY_API_URL` | 온통청년 `getPlcy` | 공공 API 주소 |
@@ -254,3 +255,56 @@ tests/                  # 백엔드 테스트
 ```
 
 > 정확한 최신 스펙은 서버 실행 후 `/docs`(Swagger)에서 확인할 수 있습니다.
+
+## 8. Docker / Azure Container Apps 배포
+
+### 로컬에서 Docker 실행
+```bash
+docker build -t youth-backend .
+docker run -d --name youth-backend -p 8000:8000 --env-file .env youth-backend
+curl http://localhost:8000/health
+```
+- 이미지에는 `main.py`, `app/`, `requirements.txt` 설치분만 들어갑니다. `.env`는 `.dockerignore`로 제외되므로 **키가 이미지에 포함되지 않습니다.**
+- 컨테이너는 `0.0.0.0:${PORT}`(기본 `8000`)에서 대기하고, Azure ingress 뒤에서 실제 클라이언트 IP(`X-Forwarded-For`)를 사용합니다(IP별 AI 호출 제한용).
+- `--env-file`은 값에 따옴표를 붙이면 따옴표까지 값으로 읽으므로 `KEY=value` 형태로 쓰세요.
+
+### Azure Container Apps 배포
+아래 `<...>`는 본인 값으로 바꿉니다. (Azure CLI 로그인: `az login`, 확장: `az extension add --name containerapp`)
+
+```bash
+RG=youth-rg; LOC=koreacentral; ACR=<고유한ACR이름>; ENV=youth-env; APP=youth-backend
+
+# 1) 리소스 그룹 / 컨테이너 레지스트리 / 이미지 빌드 (로컬 Docker 없이 ACR에서 빌드)
+az group create -n $RG -l $LOC
+az acr create -n $ACR -g $RG --sku Basic --admin-enabled true
+az acr build -r $ACR -t youth-backend:v1 .
+
+# 2) Container Apps 환경 생성
+az containerapp env create -n $ENV -g $RG -l $LOC
+
+# 3) 앱 생성 (외부 접속 허용, 컨테이너 포트 8000). API 키는 secret 으로 저장
+az containerapp create -n $APP -g $RG --environment $ENV \
+  --image $ACR.azurecr.io/youth-backend:v1 \
+  --registry-server $ACR.azurecr.io \
+  --registry-username $(az acr credential show -n $ACR --query username -o tsv) \
+  --registry-password $(az acr credential show -n $ACR --query "passwords[0].value" -o tsv) \
+  --ingress external --target-port 8000 \
+  --min-replicas 1 --max-replicas 2 \
+  --secrets youth-api-key=<청년정책API키> openrouter-key=<OpenRouter키> \
+  --env-vars POLICY_DATA_SOURCE=public_api \
+             YOUTH_POLICY_API_KEY=secretref:youth-api-key \
+             OPENROUTER_API_KEY=secretref:openrouter-key \
+             CORS_ORIGINS=https://<프론트엔드주소>
+
+# 4) 주소 확인 및 동작 확인
+az containerapp show -n $APP -g $RG --query properties.configuration.ingress.fqdn -o tsv
+curl https://<위에서 나온 FQDN>/health
+```
+
+- **Secrets**: 키는 `--secrets`로 저장하고 `secretref:`로만 환경변수에 연결합니다. 명령 기록에 키가 남지 않게 주의하고, GitHub·이미지에는 절대 넣지 않습니다. 키 변경은 `az containerapp secret set`으로 한 뒤 새 리비전이 필요하면 `az containerapp update`를 실행하세요.
+- **CORS 변경**: `az containerapp update -n $APP -g $RG --set-env-vars CORS_ORIGINS=https://a.com,https://b.com`
+- **코드 업데이트**: `az acr build ... -t youth-backend:v2 .` 후 `az containerapp update -n $APP -g $RG --image $ACR.azurecr.io/youth-backend:v2`
+- **로그 확인**: `az containerapp logs show -n $APP -g $RG --follow`
+- 공공 API 결과 캐시와 AI 호출 횟수는 **메모리에 저장**되므로 레플리카마다 따로 집계되고 재시작하면 초기화됩니다. 호출 상한을 엄격히 지키려면 `--max-replicas 1`로 두세요.
+- 프론트 `.env` 등의 API 주소는 위 FQDN(`https://...azurecontainerapps.io`)으로 설정합니다.
+

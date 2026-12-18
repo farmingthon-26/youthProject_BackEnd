@@ -27,3 +27,10 @@ POLICY_OVERRIDES_PATH: str = os.getenv(
 # AI 비용 상한 (정책 쉬운 설명·자유 질의응답). 캐시 적중은 횟수에 포함하지 않는다.
 AI_DAILY_CALL_LIMIT: int = int(os.getenv("AI_DAILY_CALL_LIMIT", "300"))  # 서버 전체 하루 호출 수
 AI_IP_HOURLY_LIMIT: int = int(os.getenv("AI_IP_HOURLY_LIMIT", "20"))  # IP별 시간당 호출 수
+
+# CORS 허용 주소. 로컬 개발 주소는 항상 허용하고, 배포한 프론트엔드 주소는 CORS_ORIGINS(쉼표 구분)로 추가한다.
+_LOCAL_CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+CORS_ORIGINS: list[str] = _LOCAL_CORS_ORIGINS + [
+    o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",")
+    if o.strip().rstrip("/") and o.strip().rstrip("/") not in _LOCAL_CORS_ORIGINS
+]

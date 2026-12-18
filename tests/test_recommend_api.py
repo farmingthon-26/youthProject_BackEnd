@@ -216,6 +216,25 @@ def test_region_rules(reco):
     assert any("세부 지역" in x for x in got["sub"]["needs_check_reasons"])
 
 
+def test_gwangju_jeonnam_reorg_is_needs_check(reco):
+    # 광주·전남 개편: 전남광주 거주자는 개편 전 광주/전남 정책을 '확인 필요'로, 반대도 마찬가지. 무관한 지역은 여전히 제외.
+    ps = [mk("merged", region="전남광주"), mk("gj", region="광주"), mk("jn", region="전남"), mk("nat")]
+    got = by_id(reco(ps, region="전남광주"))
+    assert set(got) == {"merged", "gj", "jn", "nat"}
+    assert got["merged"]["match_status"] == "eligible"
+    assert got["gj"]["match_status"] == got["jn"]["match_status"] == "needs_check"
+    assert any("개편" in x for x in got["gj"]["needs_check_reasons"])
+
+    got = by_id(reco(ps, region="광주"))
+    assert set(got) == {"gj", "merged", "nat"}
+    assert got["gj"]["match_status"] == "eligible" and got["merged"]["match_status"] == "needs_check"
+
+    got = by_id(reco(ps, region="전남"))
+    assert set(got) == {"jn", "merged", "nat"}
+
+    assert set(by_id(reco(ps, region="서울"))) == {"nat"}
+
+
 # ---------------- 신청 기간 ----------------
 def test_expired_and_closed_policies_are_excluded(reco):
     expired = mk("exp", apply_always=False, apply_start=date(2026, 1, 1), apply_end=date(2026, 6, 14))

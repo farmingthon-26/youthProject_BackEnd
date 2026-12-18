@@ -89,11 +89,21 @@ def test_age_parsing(lo, hi, expect):
     ("99000", UNKNOWN_REGION, [], None),
     ("1100", UNKNOWN_REGION, [], None),
     ("51000", "강원", [], None), ("52000", "전북", [], None),
+    ("29000", "광주", [], None), ("46000", "전남", [], None),  # 개편 전 광주·전남 정책은 그대로
+    ("12000", "전남광주", [], None), ("12110", "전남광주", [], "확인"),  # 지역코드 12 = 전남광주
+    ("12000,29000", "전남광주", ["광주"], None), ("29000,46000", "광주", ["전남"], None),
 ])
 def test_region_parsing(zip_cd, region, extra, sub):
     p = normalize_public_policy(raw(zipCd=zip_cd))
     assert (p.region, p.extra_regions) == (region, extra)
     assert (sub is None and p.sub_region is None) or (sub and sub in p.sub_region)
+
+
+def test_nationwide_list_with_merged_code_is_nationwide():
+    # 개편 후 목록(12 = 전남광주)으로 적힌 전국 정책도 전국이어야 한다 (광주·전남 코드 29·46 대신 12)
+    codes = ",".join(f"{c}000" for c in ("11", "26", "27", "28", "12", "30", "31", "36", "41", "42", "43", "44", "45", "47", "48", "50"))
+    p = normalize_public_policy(raw(zipCd=codes))
+    assert p.region == "전국" and p.sub_region is None
 
 
 def test_all_sido_means_nationwide():

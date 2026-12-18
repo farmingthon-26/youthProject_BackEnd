@@ -367,9 +367,9 @@ def test_overrides_documents_and_rule_need_notice():
     assert bad.documents is None and bad.housing_cost_rule is None  # 근거 공고가 없으면 반영하지 않음
 
 
-def test_region_prefix_12_is_not_guessed():
+def test_region_prefix_12_is_merged_gwangju_jeonnam():
     p = normalize_public_policy({**RAW, "zipCd": "12110,12130"})
-    assert p.region == "미확인" and p.sigungu_codes == []
+    assert p.region == "전남광주" and p.sigungu_codes == ["12110", "12130"]
 
 
 # ---------- 모집 마감 정책: 지난 공고 기준 비교 (합계·순위 제외) ----------

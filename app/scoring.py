@@ -19,6 +19,7 @@ from datetime import date
 from enum import Enum
 
 from app import form_options as fo
+from app.regions import is_reorg_pair
 from app.benefits import policy_total_amount
 from app.housing import check_cost, usable_rule
 from app.schemas import (
@@ -209,6 +210,9 @@ def _region(p: Policy, pr: Profile) -> list[Cond]:
     elif pr.region == p.region or pr.region in p.extra_regions:
         out.append(Cond("region", Tri.PASS, "지역 조건 충족", "지역 조건 충족", explicit=True,
                         fit_text=f"거주 지역({pr.region}) 조건에 맞아요"))
+    elif is_reorg_pair(pr.region, [p.region, *p.extra_regions]):  # 광주·전남 개편 전후: 적용 여부를 단정할 수 없음
+        return [Cond("region", Tri.UNKNOWN, f"광주·전남 개편 전후 지역({pr.region} ↔ 정책 지역)이라 신청 자격을 공고에서 확인해야 해요",
+                     "지역 조건 확인 필요")]
     else:
         return [Cond("region", Tri.FAIL, "지역 조건 불일치", "지역 조건 불일치")]
     if p.sigungu_codes and pr.district_code and pr.district_code in p.sigungu_codes and p.region not in ("전국", UNKNOWN_REGION):

@@ -13,7 +13,7 @@ def opts(client):
 
 def test_basic_lists(opts):
     assert opts["categories"] == ["일자리", "주거", "교육", "금융", "복지문화", "창업", "참여기반"]
-    assert opts["regions"] == REGIONS and len(opts["regions"]) == 17
+    assert opts["regions"] == REGIONS and len(opts["regions"]) == 18 and "전남광주" in opts["regions"]
     assert opts["education_levels"] == ["중학교 이하", "고등학교", "전문대학교", "4년제 대학교", "대학원 석사", "대학원 박사", "기타"]
     assert opts["other_code"] == "other" and opts["other_max_length"] == 50
 

@@ -20,6 +20,7 @@ import httpx
 from pydantic import ValidationError
 
 from app import config
+from app.regions import MERGED_REGIONS
 from app.schemas import (
     EducationLevel as E, EnrollmentStatus as S, Policy, PolicyCategory, PolicyDocuments, PolicySource, SupportTag,
     UNKNOWN_REGION, UserStatus,
@@ -37,8 +38,9 @@ SIDO_BY_PREFIX = {  # 법정동코드 앞 2자리 → 시도 (강원 42/51, 전�
     "11": "서울", "26": "부산", "27": "대구", "28": "인천", "29": "광주", "30": "대전", "31": "울산", "36": "세종",
     "41": "경기", "42": "강원", "51": "강원", "43": "충북", "44": "충남", "45": "전북", "52": "전북",
     "46": "전남", "47": "경북", "48": "경남", "50": "제주",
+    "12": "전남광주",  # 광주·전남 개편 신설 지역 (전남광주통합특별시). 기존 29(광주)·46(전남) 정책과 구분해 둔다
 }
-ALL_SIDO = set(SIDO_BY_PREFIX.values())
+ALL_SIDO = set(SIDO_BY_PREFIX.values()) - set(MERGED_REGIONS)  # 전국 판정은 개편 전 17개 시도 기준
 
 JOB_NAMES = {
     "0013001": "재직자", "0013002": "자영업자", "0013003": "미취업자", "0013004": "프리랜서", "0013005": "일용근로자",
@@ -138,7 +140,8 @@ def _region(zip_value: str) -> tuple[str, list[str], str | None]:
     if any(p not in SIDO_BY_PREFIX for p in prefixes):
         return UNKNOWN_REGION, [], None
     sidos = list(dict.fromkeys(SIDO_BY_PREFIX[p] for p in prefixes))
-    if set(sidos) == ALL_SIDO:
+    covered = {s for s in sidos if s not in MERGED_REGIONS} | {part for s in sidos for part in MERGED_REGIONS.get(s, ())}  # 전남광주 = 광주+전남
+    if covered == ALL_SIDO:
         return "전국", [], None
     whole = all(f"{p}000" in codes for p in prefixes)  # 시도 전체 코드(예: 11000)가 있으면 시도 단위 정책
     sub = None if whole else "시군구 단위 지역 조건이 있을 수 있어요 (공고에서 확인)"

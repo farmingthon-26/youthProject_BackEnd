@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter
 
 from app.benefits import apply_benefits
@@ -38,6 +40,17 @@ def _evaluate(policy: Policy, req: MatchRequest) -> MatchedPolicy | None:
         checks.append(MatchCheck(item="income", result=CheckResult.UNKNOWN, message=msg))
         reasons.append(msg)
 
+    # 5) 신청 기간 - 기간 밖이면 신청 불가 가능성이 커서 '추가 확인 필요'로 표시
+    today = date.today()
+    if policy.apply_end is not None and today > policy.apply_end:
+        msg = f"신청 기간이 마감되었습니다 (마감일 {policy.apply_end.isoformat()}). 재공고 여부를 확인하세요."
+        checks.append(MatchCheck(item="period", result=CheckResult.UNKNOWN, message=msg))
+        reasons.append(msg)
+    elif policy.apply_start is not None and today < policy.apply_start:
+        msg = f"아직 신청 기간 전입니다 (시작일 {policy.apply_start.isoformat()})."
+        checks.append(MatchCheck(item="period", result=CheckResult.UNKNOWN, message=msg))
+        reasons.append(msg)
+
     return MatchedPolicy(
         policy=policy,
         benefit_calc=BenefitCalc(type=None, amount=None, months=None, total_amount=None,
@@ -59,4 +72,5 @@ def match_policies(req: MatchRequest):
     return MatchResponse(
         total=len(results), items=results, benefit_summary=summary,
         explain_status=explain_status, explain_error=explain_error,
+        message=None if results else "입력하신 조건(나이·지역·현재 상태)에 맞는 정책이 없습니다. 지역이나 관심 분야를 바꿔 다시 검색해 보세요.",
     )

@@ -75,7 +75,7 @@ def _call_openrouter(facts_by_id: dict[str, dict]) -> dict[str, str]:
         json={
             "model": config.OPENROUTER_MODEL,
             "temperature": 0,
-            "max_tokens": 120 * len(facts_by_id) + 100,
+            "max_tokens": 300 * len(facts_by_id) + 1000,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": json.dumps({"facts": facts_by_id}, ensure_ascii=False)},
@@ -84,7 +84,10 @@ def _call_openrouter(facts_by_id: dict[str, dict]) -> dict[str, str]:
         timeout=config.OPENROUTER_TIMEOUT,
     )
     resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"]
+    choice = resp.json()["choices"][0]
+    content = choice["message"].get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(f"empty content (finish_reason={choice.get('finish_reason')})")
     content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
     data = json.loads(content)
     if not isinstance(data, dict):
@@ -113,8 +116,10 @@ def add_explanations(items: list[MatchedPolicy], req: MatchRequest) -> tuple[Exp
         return ExplainStatus.FAILED, f"OpenRouter HTTP {e.response.status_code} 오류"
     except httpx.HTTPError as e:
         return ExplainStatus.FAILED, f"OpenRouter 연결 실패 ({type(e).__name__})"
-    except (ValueError, KeyError, IndexError) as e:
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
         return ExplainStatus.FAILED, f"OpenRouter 응답 형식 오류 ({type(e).__name__})"
+    except Exception as e:  # 설명 실패가 추천 응답을 깨뜨리면 안 된다
+        return ExplainStatus.FAILED, f"AI 설명 생성 중 오류 ({type(e).__name__})"
 
     used = 0
     for m in targets:

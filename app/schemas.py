@@ -1,7 +1,9 @@
 from datetime import date
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.regions import REGIONS, normalize_region
 
 
 class PolicySource(str, Enum):
@@ -71,6 +73,21 @@ class MatchRequest(BaseModel):
     interests: list[PolicyCategory] = Field(default_factory=list, description="관심 분야 (비우면 전체)")
     explain: bool = Field(True, description="AI 추천 이유 설명 사용 여부 (false면 기본 설명만)")
 
+    @field_validator("region")
+    @classmethod
+    def _normalize_region(cls, v: str) -> str:
+        norm = normalize_region(v)
+        if norm is None:
+            raise ValueError(f"알 수 없는 지역입니다. 가능한 값: {REGIONS} (또는 '서울특별시' 같은 정식 명칭)")
+        return norm
+
+    @field_validator("age", mode="before")
+    @classmethod
+    def _reject_bool_age(cls, v):
+        if isinstance(v, bool):
+            raise ValueError("나이는 숫자여야 합니다.")
+        return v
+
     model_config = {
         "json_schema_extra": {
             "example": {"age": 25, "region": "서울", "status": "취업준비", "interests": ["주거", "일자리"]}
@@ -89,7 +106,7 @@ class CheckResult(str, Enum):
 
 
 class MatchCheck(BaseModel):
-    item: str = Field(description="검사 항목: age / region / status / income")
+    item: str = Field(description="검사 항목: age / region / status / income / period")
     result: CheckResult
     message: str
 
@@ -160,4 +177,5 @@ class MatchResponse(BaseModel):
     benefit_summary: BenefitSummary
     explain_status: ExplainStatus = ExplainStatus.DISABLED
     explain_error: str | None = Field(None, description="AI 설명 실패 원인 (키 값은 포함되지 않음)")
+    message: str | None = Field(None, description="추천 결과가 없을 때 사용자에게 보여줄 안내")
     notice: str = "추천 결과는 참고용이며, 최종 신청 자격은 신청 링크의 공고문에서 확인해야 합니다."

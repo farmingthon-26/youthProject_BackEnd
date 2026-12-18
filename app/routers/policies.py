@@ -1,13 +1,28 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Query
 
+from app import config
+from app.data.public_api import fetch_public_policies
 from app.data.test_policies import TEST_POLICIES
+from app.regions import normalize_region
 from app.schemas import Policy, PolicyCategory, PolicyListResponse, PolicySource
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/policies", tags=["Policies"])
 
 
 def load_policies() -> list[Policy]:
-    # TODO: 공공 API 명세 확정 후 public_api 조회 로직 추가 (YOUTH_POLICY_API_KEY 사용)
+    """POLICY_DATA_SOURCE=public_api면 공공 API를 조회하고, 실패하면 테스트 데이터로 대체한다."""
+    if config.POLICY_DATA_SOURCE == "public_api":
+        try:
+            items = fetch_public_policies(config.YOUTH_POLICY_API_KEY)
+            if items:
+                return items
+            logger.warning("공공 API 결과가 비어 있어 테스트 데이터로 대체합니다.")
+        except Exception as e:  # 키는 로그에 남기지 않는다
+            logger.warning("공공 API 조회 실패 (%s) - 테스트 데이터로 대체합니다.", type(e).__name__)
     return TEST_POLICIES
 
 
@@ -40,6 +55,7 @@ def list_policies(
     if category:
         items = [p for p in items if p.category == category]
     if region:
+        region = normalize_region(region) or region.strip()
         items = [p for p in items if p.region == region or p.region == "전국"]
     if age is not None:
         items = [
